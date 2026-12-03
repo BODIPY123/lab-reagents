@@ -438,3 +438,60 @@ table td, .member-row, .timeline-detail { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+/* V2.0 : 高级检索、危险特性、成员显示名 */
+.sidebar-bottom .user-name {font-size:16px; line-height:1.35; color:#fff;}
+.sidebar-bottom .user-email {font-size:12px; color:#a7c0c4; overflow-wrap:anywhere; margin:5px 0;}
+.member-display-name {font-size:16px; color:var(--ink); overflow-wrap:anywhere;}
+.toolbar .toolbar-start {min-width:280px;}
+.toolbar .search-input {max-width:430px; width:100%;}
+.toolbar .filter-select {min-width:195px; width:auto; max-width:285px;}
+.toolbar-actions {display:flex; gap:8px; flex-wrap:wrap;}
+.advanced-box {background:#fff; border:1px solid var(--line); border-radius:15px; margin:-3px 0 17px; box-shadow:var(--shadow);}
+.advanced-box summary {padding:15px 19px; font-size:16px; color:var(--evergreen-deep); font-weight:750; cursor:pointer; list-style:none;}
+.advanced-box summary::-webkit-details-marker {display:none;}
+.advanced-box summary::after {content:'▾';float:right;color:#66867f;}
+.advanced-box[open] summary::after {content:'▴';}
+.advanced-summary-hint {font-size:12px;color:var(--muted);font-weight:450; margin-left:10px;}
+.advanced-grid {display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:15px;padding:3px 19px 14px;}
+.advanced-grid label {min-width:0;}
+.advanced-grid .btn {align-self:end;min-height:47px;}
+.advanced-box > .mini {padding:0 19px 17px;line-height:1.6;}
+.hazard-tags, .hazard-counts {display:flex; flex-wrap:wrap;gap:5px;align-items:center;}
+.hazard-chip {display:inline-block;border-radius:8px; background:#eaf2ef; color:#356e61; border:1px solid #d0e4dc;
+ padding:4px 8px; line-height:1.35;font-size:12px;font-weight:680;white-space:normal;}
+.hazard-pending {background:#fff4e1;color:#925e2b;border-color:#f1e0c6;}
+.hazard-fieldset {border:1px solid #dce7e1; border-radius:12px;padding:13px 15px;min-width:0;}
+.hazard-fieldset legend {font-size:15px;font-weight:700;color:#516671;padding:0 7px;}
+.hazard-checkboxes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.hazard-option {display:flex;flex-direction:row;align-items:center;gap:9px;cursor:pointer;
+ border:1px solid #dee9e3;background:#f8fbf9;border-radius:9px; padding:11px 10px; min-width:0;font-size:14px;}
+.hazard-option input {width:18px;height:18px;min-width:18px;min-height:18px;accent-color:var(--evergreen);}
+.hazard-option span {min-width:0;overflow-wrap:anywhere;}
+.hazard-dashboard {border-top:1px solid var(--line); margin-top:19px;padding-top:18px;}
+.hazard-dashboard h3 {font-size:16px;margin-bottom:12px;}
+.hazard-counts {gap:9px;}
+.hazard-count {display:inline-flex;align-items:center;gap:8px;border:1px solid #e0ebe7;background:#f7faf8;
+ border-radius:10px;padding:7px 9px;color:#34574f;font-size:13px;}
+.hazard-count b {font-weight:680;}.hazard-count span {font-weight:760;}
+@media(max-width:1200px) { .advanced-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media(max-width:930px) { .advanced-grid{grid-template-columns:repeat(2,minmax(0,1fr));} .hazard-checkboxes{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:720px){
+  .toolbar-start {min-width:0!important;}
+  .toolbar .filter-select {width:100%;max-width:none;}
+  .toolbar .search-input {max-width:none;}
+  .toolbar-actions {display:grid; width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+  .toolbar-actions .btn {width:100%;white-space:normal;}
+  .toolbar-actions .btn:first-child {grid-column:1/-1;}
+  .advanced-box summary {font-size:15px;padding:14px;}
+  .advanced-summary-hint {display:none;}
+  .advanced-grid {grid-template-columns:1fr 1fr;gap:11px;padding:0 13px 13px;}
+  .advanced-grid label {font-size:13px;}
+  .advanced-box > .mini {padding:0 13px 13px;}
+  .hazard-checkboxes {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+  .hazard-option {padding:10px 8px;font-size:13px;}
+  .hazard-fieldset {padding:10px;}
+  .header-actions .tag {white-space:normal;}
+  .member-display-name {font-size:17px;}
+}
+@media(max-width:380px){.advanced-grid{grid-template-columns:1fr;}.hazard-checkboxes{grid-template-columns:1fr 1fr;}}
