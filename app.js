@@ -9,6 +9,15 @@ const categories = [
   "待核定","未列管","其他危险化学品","易制毒化学品",
   "易制爆危险化学品","剧毒化学品","民用爆炸物品","多重列管"
 ];
+// 危险特性与公安管制类别分开记录；并非自动法规判定。
+const hazardOptions = [
+  "待核定","易燃","腐蚀性","急性毒性","氧化性",
+  "爆炸危险","刺激性/有害","健康危害","环境危害","其他"
+];
+const hazardList = r => (Array.isArray(r?.hazard_tags) && r.hazard_tags.length ? r.hazard_tags : ["待核定"]);
+const hazardText = r => hazardList(r).join("、");
+const hazardChips = r => hazardList(r).map(t => `<span class="hazard-chip ${t === "待核定" ? "hazard-pending" : ""}">${esc(t)}</span>`).join("");
+const blankFilters = () => ({name:"",cas:"",location:"",spec:"",hazard:"",stock:"all",sort:"name"});
 const actions = {create:"新增试剂",update:"修改记录",archive:"归档试剂"};
 const statuses = {pending:"待审核",approved:"已通过",rejected:"已驳回"};
 const cfg = window.LAB_CONFIG ?? {};
@@ -24,6 +33,8 @@ let audits = [];
 let view = "dashboard";
 let search = "";
 let catFilter = "";
+let advanced = blankFilters();
+let advancedOpen = false;
 let toastTimer = null;
 let modalState = null;
 let busy = false;
@@ -49,9 +60,12 @@ function categoryBadge(category) {
     category === "未列管" ? "tag-success" : "tag-neutral"}">${esc(category)}</span>`;
 }
 function userLabel(id){
-  const p=members.find(m=>m.id===id);
-  if(p) return p.display_name || p.email;
-  return id===user?.id ? user?.email : id?.slice(0,8)+"…";
+  const p=members.find(m=>m.id===id) || (id===user?.id?member:null);
+  if(p) {
+    const name=String(p.display_name||"").trim();
+    return name ? `${name}（${p.email}）` : p.email;
+  }
+  return id===user?.id ? (user?.email||"当前成员") : (id?.slice(0,8)+"…" || "—");
 }
 function qValue(record) { return record.quantity == null ? "待盘点" :
   `${Number(record.quantity).toLocaleString("zh-CN",{maximumFractionDigits:3})}${record.unit ? " "+record.unit : ""}`; }
@@ -224,7 +238,7 @@ function renderApp(){
   $("#app").innerHTML = `<div class="layout">
     <aside class="sidebar">
       <div class="brand"><span class="brand-logo">⌬</span><div>
-        <div class="brand-name">试剂云台账</div><div class="brand-sub">LAB LEDGER / V1</div>
+        <div class="brand-name">试剂云台账</div><div class="brand-sub">LAB LEDGER / V2</div>
       </div></div>
       <div><div class="nav-caption">WORKSPACE</div><nav class="nav">
         ${navButton("dashboard","◫","工作总览")}
@@ -235,8 +249,10 @@ function renderApp(){
       </nav></div>
       <div class="sidebar-bottom">
         <div class="small-kicker">CURRENT MEMBER</div>
-        <div class="user-name">${esc(user.email)}</div>
+        <div class="user-name">${esc(member?.display_name?.trim() || "未设置显示名称")}</div>
+        <div class="user-email">${esc(user?.email||"")}</div>
         <div class="user-role">${esc(role)}</div>
+        <button class="btn" data-act="profile">✎　修改我的显示名称</button>
         <button class="btn" data-act="logout">⇥　退出登录</button>
       </div>
     </aside>
@@ -244,11 +260,13 @@ function renderApp(){
       <header class="header">
         <div><span class="kicker">LABORATORY MANAGEMENT</span>
           <h1>${title}</h1><p class="header-subtitle">${sub}</p></div>
-        <div class="header-actions"><span class="tag tag-success"><span class="pill-dot"></span>${esc(role)}</span>
-          <button class="btn mobile-only" data-act="logout">退出</button><button class="btn" data-act="refresh">↻　刷新</button></div>
+        <div class="header-actions"><span class="tag tag-success"><span class="pill-dot"></span>${esc(member?.display_name?.trim() || "我的账号")} · ${esc(role)}</span>
+          <button class="btn mobile-only" data-act="profile">修改名称</button>
+          <button class="btn mobile-only" data-act="logout">退出</button>
+          <button class="btn" data-act="refresh">↻　刷新</button></div>
       </header>
       <div id="main-content">${renderView()}</div>
-      <div class="footer-line">实验室试剂云台账 · 重要数据需核对实物瓶签、SDS及本单位的管理规定。
+      <div class="footer-line">实验室试剂云台账 V2.0 · 重要数据需核对实物瓶签、SDS及本单位的管理规定。
       系统中“待核定”不代表普通试剂；审批功能不能替代法定的危险化学品管理要求。</div>
     </main>
   </div>`;
@@ -284,6 +302,8 @@ function renderDashboard(){
     <div class="progress-track"><div class="progress-fill"
       style="width:${records.length ? Math.max(2,Math.round(x.num/records.length*100)) : 0}%"></div></div>
     </div>`).join("");
+  const hazards=hazardOptions.map(h=>({name:h,num:records.filter(r=>hazardList(r).includes(h)).length})).filter(h=>h.num);
+  const hazardSummary=hazards.length?hazards.map(h=>`<span class="hazard-count"><b>${esc(h.name)}</b><span>${h.num}</span></span>`).join(""):"暂无危险特性登记";
   const activity=requests.slice(0,7).map(r=>`<div class="timeline-item">
     <div class="timeline-dot">◌</div><div class="timeline-detail">
       <div class="timeline-title">${esc(actions[r.action])} · ${esc(requestTitle(r))}</div>
@@ -295,6 +315,8 @@ function renderDashboard(){
       ${counts.length?chart:emptyState("暂未导入试剂")}
       <div class="info-box">⚑ 类别为“待核定”的条目不能视为“非管制化学品”。
       试剂的最终类别应由管理员结合 CAS、浓度、实物标签、SDS 和最新适用名录确认。</div>
+      <div class="hazard-dashboard"><h3>危险特性标签分布（按记录计）</h3><div class="hazard-counts">${hazardSummary}</div>
+      <p class="mini muted">一条试剂可对应多个危险特性；“待核定”不代表无危险。</p></div>
     </div>
     <div class="card card-pad">
       <div class="card-head"><h2>最近的提交与审核</h2>
@@ -311,15 +333,37 @@ function renderDashboard(){
     </div>`;
 }
 function filteredRecords(){
-  const keyword=search.toLowerCase().trim();
-  return records.filter(r=>
-    (!catFilter || r.control_category===catFilter) &&
-    (!keyword || [r.name,r.cas,r.spec,r.storage_location,r.remarks].join(" ").toLowerCase().includes(keyword))
-  );
+  const keyword=search.trim().toLowerCase();
+  const fields=Object.fromEntries(["name","cas","location","spec"].map(key =>
+    [key,String(advanced[key]||"").trim().toLowerCase()]));
+  const selected=records.filter(r=>{
+    const available=Number(r.quantity);
+    const stock= r.quantity==null?"unknown": available===0 ? "zero":"positive";
+    return (!catFilter || r.control_category===catFilter)
+      && (!advanced.hazard || hazardList(r).includes(advanced.hazard))
+      && (advanced.stock==="all" || stock===advanced.stock)
+      && (!keyword || [r.name,r.cas,r.spec,r.storage_location,r.remarks,
+          r.control_category,hazardText(r)].join(" ").toLowerCase().includes(keyword))
+      && (!fields.name || String(r.name||"").toLowerCase().includes(fields.name))
+      && (!fields.cas || String(r.cas||"").toLowerCase().includes(fields.cas))
+      && (!fields.location || String(r.storage_location||"").toLowerCase().includes(fields.location))
+      && (!fields.spec || String(r.spec||"").toLowerCase().includes(fields.spec));
+  });
+  return selected.sort((a,b)=>{
+    if(advanced.sort==="cas")return String(a.cas||"").localeCompare(String(b.cas||""));
+    if(advanced.sort==="location")return String(a.storage_location||"").localeCompare(String(b.storage_location||""),"zh-CN");
+    if(advanced.sort==="quantity-asc"||advanced.sort==="quantity-desc"){
+      if(a.quantity==null)return 1;
+      if(b.quantity==null)return -1;
+      return (Number(a.quantity)-Number(b.quantity))*(advanced.sort==="quantity-asc"?1:-1);
+    }
+    if(advanced.sort==="recent")return String(b.updated_at||"").localeCompare(String(a.updated_at||""));
+    return String(a.name||"").localeCompare(String(b.name||""),"zh-CN");
+  });
 }
 function recordRows(){
   const list=filteredRecords();
-  if(!list.length)return `<tr><td colspan="7">${emptyState("没有符合条件的试剂记录")}</td></tr>`;
+  if(!list.length)return `<tr><td colspan="8">${emptyState("没有符合条件的试剂记录")}</td></tr>`;
   return list.map(r=>`<tr>
     <td><div class="cell-title wrap">${esc(r.name)}</div></td>
     <td><span style="font-variant-numeric:tabular-nums">${esc(r.cas||"—")}</span></td>
@@ -327,6 +371,7 @@ function recordRows(){
     <td>${esc(qValue(r))}</td>
     <td><div class="wrap ${!r.storage_location?"muted-value":""}">${esc(r.storage_location||"待填写")}</div></td>
     <td>${categoryBadge(r.control_category)}</td>
+    <td><div class="hazard-tags">${hazardChips(r)}</div></td>
     <td class="action-cell"><button class="btn btn-small" data-act="edit" data-id="${r.id}">申请修改</button>
       <button class="btn btn-small btn-danger" data-act="archive" data-id="${r.id}">申请归档</button></td>
   </tr>`).join("");
@@ -335,25 +380,44 @@ function renderReagents(){
   return `<div class="toolbar">
     <div class="toolbar-start">
       <input class="search-input" id="reagent-search" value="${esc(search)}"
-        placeholder="搜索品名 / CAS / 位置…">
-      <select class="filter-select" id="category-filter"><option value="">全部类别</option>
+        aria-label="全文搜索试剂" placeholder="全文搜索：品名 / CAS / 储存位置 / 备注…">
+      <select class="filter-select" id="category-filter" aria-label="按公安管制类别筛选"><option value="">全部公安管制类别</option>
         ${categories.map(c=>`<option value="${esc(c)}"${catFilter===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div class="toolbar-actions">
       <button class="btn btn-primary" data-act="new">＋ 新增试剂</button>
       ${isAdmin()?`<button class="btn btn-soft" data-act="import">↥　导入 CSV</button>`:""}
-      <button class="btn" data-act="export">↧　导出当前列表</button>
+      <button class="btn" data-act="export">↧　导出筛选结果</button>
     </div>
   </div>
+  <details class="advanced-box" id="advanced-search-panel" ${advancedOpen?"open":""}>
+    <summary>⌕　高级检索 · 多条件组合 <span class="advanced-summary-hint">点击展开筛选</span></summary>
+    <div class="advanced-grid">
+      <label>品名包含<input id="advanced-name" value="${esc(advanced.name)}" placeholder="如：四氢呋喃"></label>
+      <label>CAS 号包含<input id="advanced-cas" value="${esc(advanced.cas)}" placeholder="如：109-99"></label>
+      <label>储存位置包含<input id="advanced-location" value="${esc(advanced.location)}" placeholder="如：第一层"></label>
+      <label>规格 / 纯度包含<input id="advanced-spec" value="${esc(advanced.spec)}" placeholder="如：500 mL"></label>
+      <label>危险特性<select id="advanced-hazard"><option value="">全部危险特性</option>
+        ${hazardOptions.map(h=>`<option value="${esc(h)}" ${advanced.hazard===h?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
+      <label>库存状态<select id="advanced-stock">
+        ${[["all","全部"],["positive","现有库存 > 0"],["zero","库存为 0"],["unknown","待盘点 / 未填写"]].map(([k,t])=>`<option value="${k}" ${advanced.stock===k?"selected":""}>${t}</option>`).join("")}
+      </select></label>
+      <label>排序<select id="advanced-sort">
+        ${[["name","品名排序"],["cas","CAS 号排序"],["location","储存位置排序"],["quantity-desc","库存数量从多到少"],["quantity-asc","库存数量从少到多"],["recent","最近更新"]].map(([k,t])=>`<option value="${k}" ${advanced.sort===k?"selected":""}>${t}</option>`).join("")}
+      </select></label>
+      <button class="btn btn-soft advanced-clear" data-act="reset-filters">清空全部筛选</button>
+    </div>
+    <div class="mini muted">危险特性与公安管制类别是两个不同维度；所有分类由授权人员依据瓶签、SDS 和适用名录核定。</div>
+  </details>
   <div class="card">
     <div class="card-head" style="padding:17px 18px;margin:0">
       <div><h2 style="margin:0">试剂库存清单</h2>
-        <small id="reagent-count">共 ${filteredRecords().length} 条记录</small></div>
+        <small id="reagent-count">当前 ${filteredRecords().length} 条 / 全部 ${records.length} 条</small></div>
       <span class="tag tag-neutral">成员申请 → 管理员审核 → 正式生效</span>
     </div>
     <div class="table-wrap"><table><thead><tr>
       <th>品名</th><th>CAS号</th><th>规格数量</th><th>现存数量</th>
-      <th>储存位置</th><th>管制类别</th><th>操作</th>
+      <th>储存位置</th><th>公安管制类别</th><th>危险特性</th><th>操作</th>
     </tr></thead><tbody id="reagents-body">${recordRows()}</tbody></table></div>
   </div>`;
 }
@@ -393,8 +457,8 @@ function renderReview(){
 function renderMembers(){
   if(!isAdmin())return emptyState("没有管理员权限");
   const memberContent=members.map(m=>`<div class="member-row" data-member="${m.id}">
-    <div><b class="mini">${esc(m.email)}</b>
-      <div class="cell-sub">${esc(m.display_name||"—")} · ${esc(m.id.slice(0,8))}</div></div>
+    <div><b class="member-display-name">${esc(m.display_name?.trim()||"未设置显示名称")}</b>
+      <div class="cell-sub">${esc(m.email)} · ${esc(m.id.slice(0,8))}</div></div>
     <select class="role-select" aria-label="成员角色">
       <option value="member" ${m.role==="member"?"selected":""}>普通成员</option>
       <option value="admin" ${m.role==="admin"?"selected":""}>管理员</option>
@@ -469,6 +533,18 @@ function formField(name,title,value="",required=false,wide=false,type="text"){
   return `<label ${wide?'class="field-span"':""}>${title}
     <input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}></label>`;
 }
+function openProfile(){
+  modalState={type:"profile"};
+  openModal("修改我的显示名称",`<form id="profile-form" class="form-stack" style="display:grid;gap:15px">
+    <div class="info-banner">显示名称用于管理员审核、操作记录和成员列表，便于分辨谁提交了申请。
+      邮箱仍是登录账号，不会改变权限。</div>
+    <label>当前登录邮箱<input value="${esc(user?.email||"")}" disabled aria-label="登录邮箱不可修改"></label>
+    <label>我的显示名称（2–30字）<input name="display_name" maxlength="30" minlength="2" required
+      value="${esc(member?.display_name||"")}" placeholder="例如：张三 / 李老师 / 实验室安全员"></label>
+    <div class="modal-footer"><button type="button" class="btn" data-act="close-modal">取消</button>
+      <button type="submit" class="btn btn-primary">保存名称</button></div>
+  </form>`);
+}
 function newRequest(action,record=null) {
   const original=record??{};
   modalState={type:"edit",action,reagent_id:record?.id??null};
@@ -480,15 +556,22 @@ function newRequest(action,record=null) {
       ${formField("quantity","实际库存数量",original.quantity??"")}
       ${formField("unit","计量单位（瓶 / g / mL 等）",original.unit)}
       ${formField("storage_location","储存位置",original.storage_location)}
-      <label class="field-span">管理类别<select name="control_category">
+      <label class="field-span">公安管制类别（由管理员核定）<select name="control_category">
         ${categories.map(c=>`<option value="${esc(c)}" ${original.control_category===c?"selected":""}>${esc(c)}</option>`).join("")}
       </select></label>
+      <fieldset class="field-span hazard-fieldset"><legend>危险特性（可多选，依据 SDS / 标签填写）</legend>
+        <div class="hazard-checkboxes">${hazardOptions.map(h=>`<label class="hazard-option"><input type="checkbox"
+          name="hazard_tags" value="${esc(h)}" ${hazardList(original).includes(h)?"checked":""}>
+          <span>${esc(h)}</span></label>`).join("")}</div>
+        <p class="mini muted">暂不确定请选择“待核定”；选择其他特性时会自动取消“待核定”。</p>
+      </fieldset>
       <label class="field-span">备注<textarea name="remarks" rows="3">${esc(original.remarks)}</textarea></label>
       <label class="field-span">本次修改原因<textarea name="reason" rows="2" required
         placeholder="例如：现场盘点修正库存、更新柜号">${action==="create"?"新试剂登记":""}</textarea></label>
     </div>
     <div class="note" style="margin-top:14px">
       请分清“包装规格”和“实际库存数量”。管理类别应经实物、SDS 和名录复核后填写。
+      危险特性仅用于内部检索与风险提示，不代替正式 GHS 分类或监管认定。
       保存仅提交申请，审核通过前不会改动正式台账。
     </div>
     <div class="modal-footer"><button type="button" class="btn" data-act="close-modal">取消</button>
@@ -510,16 +593,17 @@ function previewRequest(id) {
   if(!r)return;
   const fields={
     name:"品名",cas:"CAS号",spec:"规格数量",quantity:"实际库存",unit:"单位",
-    storage_location:"储存位置",control_category:"管制类别",remarks:"备注"
+    storage_location:"储存位置",control_category:"公安管制类别",
+    hazard_tags:"危险特性",remarks:"备注"
   };
   const old=records.find(x=>x.id===r.reagent_id);
   const data=r.payload||{};
   let body="";
   if(r.action==="archive")body=`<p>申请归档：<b>${esc(requestTitle(r))}</b></p>`;
   else body=`<div class="diff-grid">${Object.entries(fields).map(([key,label])=>
-    `<div class="diff-field"><b>${label}</b>${esc(data[key]??"—")}
+    `<div class="diff-field"><b>${label}</b>${esc(Array.isArray(data[key])?data[key].join("、"):(data[key]??"—"))}
       ${old && String(old[key]??"")!==String(data[key]??"") ?
-        `<div class="mini muted" style="margin-top:5px">原值：${esc(old[key]??"—")}</div>` : ""}
+        `<div class="mini muted" style="margin-top:5px">原值：${esc(Array.isArray(old[key])?old[key].join("、"):(old[key]??"—"))}</div>` : ""}
       </div>`).join("")}</div>`;
   openModal("申请详情",`<div class="info-box">
     <strong>${esc(actions[r.action])} · ${esc(requestTitle(r))}</strong><br>
@@ -533,10 +617,11 @@ function openImport(){
   if(!isAdmin())return;
   modalState={type:"import"};
   openModal("导入 Excel 转换的 CSV 台账",`<form id="import-form">
-    <div class="info-banner">仅管理员可执行首次导入。请先下载提供的私有 CSV，
+    <div class="info-banner">仅管理员可执行 CSV 导入。请先在本地核对文件，
       核对记录后从电脑本地选择文件。CSV 不需要上传到 GitHub。</div>
     <label>选择 CSV 文件<input id="csv-file" name="csv" type="file" accept=".csv,text/csv" required></label>
-    <p class="mini muted" style="line-height:1.8">字段顺序：品名、CAS号、规格数量、库存数量、单位、储存位置、管制类别、备注。
+    <p class="mini muted" style="line-height:1.8">必需字段：品名、CAS号、规格数量、库存数量、单位、储存位置、管制类别、备注。
+      可选第九列“危险特性”（多项用“、”分隔），旧版八列表格仍然兼容，缺省按“待核定”导入。
       导入会新增记录，不会自动去重；如已导入，请勿重复执行。</p>
     <div class="modal-footer"><button type="button" class="btn" data-act="close-modal">取消</button>
       <button class="btn btn-primary" type="submit">核对并导入</button></div>
@@ -572,10 +657,11 @@ function downloadCSV(){
   const cols=[
     ["品名","name"],["CAS号","cas"],["规格数量","spec"],
     ["库存数量","quantity"],["单位","unit"],["储存位置","storage_location"],
-    ["管制类别","control_category"],["备注","remarks"]
+    ["管制类别","control_category"],["备注","remarks"],
+    ["危险特性","hazard_tags"]
   ];
   const lines=[cols.map(x=>csvQuote(x[0])).join(",")];
-  filteredRecords().forEach(r=>lines.push(cols.map(x=>csvQuote(r[x[1]])).join(",")));
+  filteredRecords().forEach(r=>lines.push(cols.map(x=>csvQuote(x[1]==="hazard_tags"?hazardText(r):r[x[1]])).join(",")));
   const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
   a.href=url;a.download="试剂电子台账_"+new Date().toISOString().slice(0,10)+".csv";
@@ -595,7 +681,7 @@ async function refresh(){
 document.addEventListener("submit",async(event)=>{
   const form=event.target;
   if(!["login-form","signup-form","reagent-form","archive-form",
-    "invite-form","import-form"].includes(form.id))return;
+    "invite-form","import-form","profile-form"].includes(form.id))return;
   event.preventDefault();
   await run(async()=>{
     const data=Object.fromEntries(new FormData(form).entries());
@@ -608,17 +694,26 @@ document.addEventListener("submit",async(event)=>{
       if(data.password.length<8)throw new Error("密码至少8个字符");
       checkError(await sb.auth.signUp({
         email:data.email.trim(),password:data.password,
-        options:{emailRedirectTo:location.origin+location.pathname}
+        options:{emailRedirectTo:location.origin+location.pathname,
+          data:{full_name:String(data.display_name||"").trim()}}
       }));
       closeModal();
       showToast("注册已提交：请检查邮箱并完成验证，再登录");
+    }
+    if(form.id==="profile-form"){
+      const name=checkError(await sb.rpc("set_my_display_name",{
+        p_display_name:String(data.display_name||"").trim()
+      }));
+      if(member)member.display_name=name;
+      closeModal();await resolveSession();showToast("显示名称已更新");
     }
     if(form.id==="reagent-form"){
       const action=modalState.action;
       const payload={
         name:data.name,cas:data.cas,spec:data.spec,quantity:data.quantity,
         unit:data.unit,storage_location:data.storage_location,
-        control_category:data.control_category,remarks:data.remarks
+        control_category:data.control_category,
+        hazard_tags:new FormData(form).getAll("hazard_tags"),remarks:data.remarks
       };
       checkError(await sb.rpc("submit_request",{
         p_action:action,p_reagent_id:modalState.reagent_id,
@@ -656,6 +751,10 @@ document.addEventListener("submit",async(event)=>{
         spec:values(row,"规格数量"),quantity:values(row,"库存数量"),
         unit:values(row,"单位"),storage_location:values(row,"储存位置"),
         control_category:values(row,"管制类别")||"待核定",
+        hazard_tags:header.includes("危险特性") ?
+          (values(row,"危险特性").split(/[、,，;；|]/).map(x=>x.trim()).filter(Boolean).length ?
+            values(row,"危险特性").split(/[、,，;；|]/).map(x=>x.trim()).filter(Boolean) : ["待核定"])
+          : ["待核定"],
         remarks:values(row,"备注")
       }));
       if(mapped.length>300)throw new Error("单次最多导入300条，请分批导入");
@@ -670,12 +769,18 @@ document.addEventListener("click",async(event)=>{
   if(!target)return;
   const act=target.dataset.act;
   if(act==="retry-boot"){await start();return;}
+  if(act==="profile"){openProfile();return;}
+  if(act==="reset-filters"){
+    search="";catFilter="";advanced=blankFilters();
+    advancedOpen=true;renderApp();return;
+  }
   if(act==="close-modal"){closeModal();return;}
   if(act==="tab"){switchView(target.dataset.tab);return;}
   if(act==="register"){
     openModal("受邀成员注册",`<p class="muted mini">请确保管理员已将你的邮箱加入白名单，并按邮件链接验证。</p>
       <form id="signup-form" class="form-stack" style="display:grid;gap:14px">
         <label>已获授权的邮箱<input type="email" name="email" required placeholder="member@university.edu"></label>
+        <label>显示名称（可登录后修改）<input name="display_name" minlength="2" maxlength="30" placeholder="例如：张三"></label>
         <label>设置密码（至少8位）<input type="password" name="password" required minlength="8"></label>
         <div class="modal-footer"><button type="button" class="btn" data-act="close-modal">取消</button>
           <button type="submit" class="btn btn-primary">注册并发送验证邮件</button></div>
@@ -735,17 +840,43 @@ document.addEventListener("click",async(event)=>{
   }
 });
 document.addEventListener("input",event=>{
-  if(event.target.id==="reagent-search"){
-    search=event.target.value;
-    renderReagentRows();
-  }
+  const id=event.target.id;
+  if(id==="reagent-search")search=event.target.value;
+  else if({"advanced-name":"name","advanced-cas":"cas",
+      "advanced-location":"location","advanced-spec":"spec"}[id]){
+    const key={"advanced-name":"name","advanced-cas":"cas",
+      "advanced-location":"location","advanced-spec":"spec"}[id];
+    advanced[key]=event.target.value;
+  } else return;
+  renderReagentRows();
 });
 document.addEventListener("change",event=>{
-  if(event.target.id==="category-filter"){
-    catFilter=event.target.value;
-    renderReagentRows();
-  }
+  const id=event.target.id;
+  if(id==="category-filter")catFilter=event.target.value;
+  else if(id==="advanced-hazard")advanced.hazard=event.target.value;
+  else if(id==="advanced-stock")advanced.stock=event.target.value;
+  else if(id==="advanced-sort")advanced.sort=event.target.value;
+  else if(event.target.name==="hazard_tags"){
+    const form=event.target.closest("form");
+    if(!form)return;
+    const opts=[...form.querySelectorAll('input[name="hazard_tags"]')];
+    if(event.target.checked && event.target.value==="待核定"){
+      opts.filter(el=>el.value!=="待核定").forEach(el=>el.checked=false);
+    } else if(event.target.checked) {
+      const unknown=opts.find(el=>el.value==="待核定");
+      if(unknown)unknown.checked=false;
+    }
+    if(!opts.some(el=>el.checked)){
+      const unknown=opts.find(el=>el.value==="待核定");
+      if(unknown)unknown.checked=true;
+    }
+    return;
+  } else return;
+  renderReagentRows();
 });
+document.addEventListener("toggle",event=>{
+  if(event.target.id==="advanced-search-panel")advancedOpen=event.target.open;
+},true);
 document.addEventListener("keydown",event=>{
   if(event.key==="Escape" && $("#modal-root").innerHTML) closeModal();
 });
