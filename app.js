@@ -17,7 +17,26 @@ const hazardOptions = [
 const hazardList = r => (Array.isArray(r?.hazard_tags) && r.hazard_tags.length ? r.hazard_tags : ["待核定"]);
 const hazardText = r => hazardList(r).join("、");
 const hazardChips = r => hazardList(r).map(t => `<span class="hazard-chip ${t === "待核定" ? "hazard-pending" : ""}">${esc(t)}</span>`).join("");
-const blankFilters = () => ({name:"",cas:"",location:"",spec:"",hazard:"",stock:"all",sort:"name"});
+const TAXONOMY = {"有机溶剂": ["常规含氮溶剂", "常规卤代溶剂", "超干溶剂", "常规含氧溶剂", "常规烃类溶剂", "常规含硫溶剂"], "有机合成试剂": ["有机硫试剂", "有机合成砌块", "反应试剂与助剂", "含氧有机试剂", "有机磷、硅与金属试剂"], "酸及酸衍生物": ["脂肪族及脂环族羧酸", "芳香酸、杂环酸与多酚", "羧酸酯与磷酸酯", "无机酸与酸性配方", "酸酐、酰卤与磺酰氯"], "碱及含氮试剂": ["胺盐、脒盐与酰肼", "有机磷试剂", "氨基醇", "无机碱与醇盐", "脂肪胺与多胺", "含氮杂环与环状碱"], "无机盐与金属试剂": ["氢化物与硼氢化物", "稀土与碱土金属盐", "过渡金属盐与配合物", "碱金属盐与铵盐", "过硫酸盐与无机氧化剂", "无机单质", "其他无机卤化试剂"], "染料与指示剂": ["荧光染料与标记试剂", "染色与显色试剂", "酸碱与络合指示剂"], "生化试剂与培养基": ["生化检测试剂与代谢物", "缓冲剂与螯合剂", "氨基酸及衍生物", "表面活性剂与变性剂", "维生素与抗氧化剂", "抗生素及相关中间体", "培养基组分", "糖类、糖衍生物与甜味剂"], "聚合物、单体与材料": ["环状酯单体", "丙烯酸类与苯乙烯类单体", "聚合物与高分子材料", "无机材料与填料", "聚合引发剂"]};
+const blankFilters = () => ({name:"",cas:"",location:"",spec:"",purity:"",brand:"",reagent_class:"",reagent_group:"",hazard:"",stock:"all",sort:"name"});
+let reagentPage = 1;
+const PAGE_SIZE=25;
+const groupsFor = c => [...new Set([...(c ? (TAXONOMY[c]||[]) : Object.values(TAXONOMY).flat()), ...records.filter(r=>!c||r.reagent_class===c).map(r=>r.reagent_group)].filter(Boolean))];
+const classes=()=>[...new Set([...Object.keys(TAXONOMY),...records.map(r=>r.reagent_class).filter(Boolean)])];
+const opts=(items,selected,all)=>`<option value="">${all}</option>${items.map(c=>`<option value="${esc(c)}" ${selected===c?"selected":""}>${esc(c)}</option>`).join("")}`;
+const classKey=r=>r.reagent_class||"__unclassified__";
+const groupKey=r=>r.reagent_group||"__unclassified__";
+function classNav(){
+  const rows=[...classes(),"__unclassified__"];
+  return `<section class="card card-pad v3-class-card"><div class="card-head"><div><h2>按试剂分类浏览</h2><small>登记行数 · 与公安管制类别分开</small></div></div><div class="v3-class-grid">
+  <button class="v3-cat ${!advanced.reagent_class?"selected":""}" data-act="class-browse" data-class=""><span>全部试剂</span><strong>${records.length}</strong></button>
+  ${rows.map(c=>`<button class="v3-cat ${advanced.reagent_class===c?"selected":""}" data-act="class-browse" data-class="${esc(c)}"><span>${c==="__unclassified__"?"待分类":esc(c)}</span><strong>${records.filter(r=>classKey(r)===c).length}</strong></button>`).join("")}</div></section>`;
+}
+function locationNav(){
+ const counts=new Map();
+ records.forEach(r=>counts.set(r.storage_location||"__missing__", (counts.get(r.storage_location||"__missing__")||0)+1));
+ return `<section class="card card-pad v3-class-card"><div class="card-head"><h2>按储存位置浏览</h2><small>点击位置筛选台账</small></div><div class="v3-class-grid">${[...counts.entries()].sort((a,b)=>a[0].localeCompare(b[0],"zh-CN")).map(([loc,n])=>`<button class="v3-cat" data-act="location-browse" data-location="${esc(loc)}"><span>${loc==="__missing__"?"待填写":esc(loc)}</span><strong>${n}</strong></button>`).join("")||emptyState("暂无库存")}</div></section>`;
+}
 const actions = {create:"新增试剂",update:"修改记录",archive:"归档试剂"};
 const statuses = {pending:"待审核",approved:"已通过",rejected:"已驳回"};
 const cfg = window.LAB_CONFIG ?? {};
@@ -238,7 +257,7 @@ function renderApp(){
   $("#app").innerHTML = `<div class="layout">
     <aside class="sidebar">
       <div class="brand"><span class="brand-logo">⌬</span><div>
-        <div class="brand-name">试剂云台账</div><div class="brand-sub">LAB LEDGER / V2</div>
+        <div class="brand-name">试剂云台账</div><div class="brand-sub">LAB LEDGER / V3</div>
       </div></div>
       <div><div class="nav-caption">WORKSPACE</div><nav class="nav">
         ${navButton("dashboard","◫","工作总览")}
@@ -266,7 +285,7 @@ function renderApp(){
           <button class="btn" data-act="refresh">↻　刷新</button></div>
       </header>
       <div id="main-content">${renderView()}</div>
-      <div class="footer-line">实验室试剂云台账 V2.0 · 重要数据需核对实物瓶签、SDS及本单位的管理规定。
+      <div class="footer-line">实验室试剂云台账 V3.0 · 重要数据需核对实物瓶签、SDS及本单位的管理规定。
       系统中“待核定”不代表普通试剂；审批功能不能替代法定的危险化学品管理要求。</div>
     </main>
   </div>`;
@@ -309,7 +328,7 @@ function renderDashboard(){
       <div class="timeline-title">${esc(actions[r.action])} · ${esc(requestTitle(r))}</div>
       <div class="timeline-meta">${esc(userLabel(r.submitted_by))} · ${esc(fmtDate(r.submitted_at))}
       · ${esc(statuses[r.status])}</div></div></div>`).join("");
-  return `<section class="cards">${blocks}</section><section class="columns">
+  return `<section class="cards">${blocks}</section>${classNav()}${locationNav()}<section class="columns">
     <div class="card card-pad">
       <div class="card-head"><h2>管理类别分布</h2><span class="badge-inline">仅按已登记类别统计</span></div>
       ${counts.length?chart:emptyState("暂未导入试剂")}
@@ -334,16 +353,21 @@ function renderDashboard(){
 }
 function filteredRecords(){
   const keyword=search.trim().toLowerCase();
-  const fields=Object.fromEntries(["name","cas","location","spec"].map(key =>
+  const fields=Object.fromEntries(["name","cas","location","spec","purity"].map(key =>
     [key,String(advanced[key]||"").trim().toLowerCase()]));
   const selected=records.filter(r=>{
     const available=Number(r.quantity);
     const stock= r.quantity==null?"unknown": available===0 ? "zero":"positive";
     return (!catFilter || r.control_category===catFilter)
+      && (!advanced.reagent_class || classKey(r)===advanced.reagent_class)
+      && (!advanced.reagent_group || groupKey(r)===advanced.reagent_group)
+      && (!advanced.brand || (r.brand||"")===advanced.brand)
+      && (!fields.purity || String(r.purity||"").toLowerCase().includes(fields.purity))
+      && (advanced.exactLocation===undefined || (r.storage_location||"__missing__")===advanced.exactLocation)
       && (!advanced.hazard || hazardList(r).includes(advanced.hazard))
       && (advanced.stock==="all" || stock===advanced.stock)
       && (!keyword || [r.name,r.cas,r.spec,r.storage_location,r.remarks,
-          r.control_category,hazardText(r)].join(" ").toLowerCase().includes(keyword))
+          r.control_category,hazardText(r),r.reagent_class,r.reagent_group,r.purity,r.brand].join(" ").toLowerCase().includes(keyword))
       && (!fields.name || String(r.name||"").toLowerCase().includes(fields.name))
       && (!fields.cas || String(r.cas||"").toLowerCase().includes(fields.cas))
       && (!fields.location || String(r.storage_location||"").toLowerCase().includes(fields.location))
@@ -353,6 +377,7 @@ function filteredRecords(){
     if(advanced.sort==="cas")return String(a.cas||"").localeCompare(String(b.cas||""));
     if(advanced.sort==="location")return String(a.storage_location||"").localeCompare(String(b.storage_location||""),"zh-CN");
     if(advanced.sort==="quantity-asc"||advanced.sort==="quantity-desc"){
+      if(a.quantity==null&&b.quantity==null)return 0;
       if(a.quantity==null)return 1;
       if(b.quantity==null)return -1;
       return (Number(a.quantity)-Number(b.quantity))*(advanced.sort==="quantity-asc"?1:-1);
@@ -362,12 +387,17 @@ function filteredRecords(){
   });
 }
 function recordRows(){
-  const list=filteredRecords();
-  if(!list.length)return `<tr><td colspan="8">${emptyState("没有符合条件的试剂记录")}</td></tr>`;
+  const all=filteredRecords();
+  reagentPage=Math.min(Math.max(1,reagentPage),Math.max(1,Math.ceil(all.length/PAGE_SIZE)));
+  const list=all.slice((reagentPage-1)*PAGE_SIZE,reagentPage*PAGE_SIZE);
+  if(!list.length)return `<tr><td colspan="11">${emptyState("没有符合条件的试剂记录")}</td></tr>`;
   return list.map(r=>`<tr>
     <td><div class="cell-title wrap">${esc(r.name)}</div></td>
     <td><span style="font-variant-numeric:tabular-nums">${esc(r.cas||"—")}</span></td>
+    <td><div class="wrap">${esc(r.reagent_class||"待分类")}</div><small>${esc(r.reagent_group||"待分组")}</small></td>
+    <td>${esc(r.purity||"—")}</td>
     <td>${esc(r.spec||"—")}</td>
+    <td>${esc(r.brand||"—")}</td>
     <td>${esc(qValue(r))}</td>
     <td><div class="wrap ${!r.storage_location?"muted-value":""}">${esc(r.storage_location||"待填写")}</div></td>
     <td>${categoryBadge(r.control_category)}</td>
@@ -376,27 +406,35 @@ function recordRows(){
       <button class="btn btn-small btn-danger" data-act="archive" data-id="${r.id}">申请归档</button></td>
   </tr>`).join("");
 }
+function pagerHTML(){
+  const n=filteredRecords().length,pages=Math.max(1,Math.ceil(n/PAGE_SIZE));
+  return `<span class="mini muted">${n?`第 ${(reagentPage-1)*PAGE_SIZE+1}–${Math.min(reagentPage*PAGE_SIZE,n)} 条`:"0 条"} · ${reagentPage}/${pages} 页</span><div><button class="btn btn-small" data-act="page-prev" ${reagentPage<=1?"disabled":""}>上一页</button> <button class="btn btn-small" data-act="page-next" ${reagentPage>=pages?"disabled":""}>下一页</button></div>`;
+}
 function renderReagents(){
-  return `<div class="toolbar">
+  return `${classNav()}${advanced.exactLocation!==undefined?`<div class="info-banner">位置筛选：${esc(advanced.exactLocation==="__missing__"?"待填写":advanced.exactLocation)} <button class="btn btn-small" data-act="reset-filters">清除</button></div>`:""}<div class="toolbar">
     <div class="toolbar-start">
       <input class="search-input" id="reagent-search" value="${esc(search)}"
-        aria-label="全文搜索试剂" placeholder="全文搜索：品名 / CAS / 储存位置 / 备注…">
+        aria-label="全文搜索试剂" placeholder="全文搜索：品名 / CAS / 品牌 / 位置 / 分类…">
       <select class="filter-select" id="category-filter" aria-label="按公安管制类别筛选"><option value="">全部公安管制类别</option>
         ${categories.map(c=>`<option value="${esc(c)}"${catFilter===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
     </div>
     <div class="toolbar-actions">
       <button class="btn btn-primary" data-act="new">＋ 新增试剂</button>
-      ${isAdmin()?`<button class="btn btn-soft" data-act="import">↥　导入 CSV</button>`:""}
+      ${isAdmin()?`<button class="btn btn-soft" data-act="import">↥　导入 Excel / CSV</button>`:""}
       <button class="btn" data-act="export">↧　导出筛选结果</button>
     </div>
   </div>
   <details class="advanced-box" id="advanced-search-panel" ${advancedOpen?"open":""}>
     <summary>⌕　高级检索 · 多条件组合 <span class="advanced-summary-hint">点击展开筛选</span></summary>
     <div class="advanced-grid">
+      <label>一级分类<select id="advanced-class">${opts(classes(),advanced.reagent_class,"全部分类")}<option value="__unclassified__" ${advanced.reagent_class==="__unclassified__"?"selected":""}>待分类</option></select></label>
+      <label>试剂组别<select id="advanced-group">${opts(groupsFor(advanced.reagent_class),advanced.reagent_group,"全部组别")}<option value="__unclassified__" ${advanced.reagent_group==="__unclassified__"?"selected":""}>待分组</option></select></label>
+      <label>品牌<select id="advanced-brand">${opts([...new Set(records.map(r=>r.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"zh-CN")),advanced.brand,"全部品牌")}</select></label>
+      <label>规格 / 纯度<input id="advanced-purity" value="${esc(advanced.purity)}" placeholder="如：AR"></label>
       <label>品名包含<input id="advanced-name" value="${esc(advanced.name)}" placeholder="如：四氢呋喃"></label>
       <label>CAS 号包含<input id="advanced-cas" value="${esc(advanced.cas)}" placeholder="如：109-99"></label>
       <label>储存位置包含<input id="advanced-location" value="${esc(advanced.location)}" placeholder="如：第一层"></label>
-      <label>规格 / 纯度包含<input id="advanced-spec" value="${esc(advanced.spec)}" placeholder="如：500 mL"></label>
+      <label>包装规格包含<input id="advanced-spec" value="${esc(advanced.spec)}" placeholder="如：500 mL"></label>
       <label>危险特性<select id="advanced-hazard"><option value="">全部危险特性</option>
         ${hazardOptions.map(h=>`<option value="${esc(h)}" ${advanced.hazard===h?"selected":""}>${esc(h)}</option>`).join("")}</select></label>
       <label>库存状态<select id="advanced-stock">
@@ -416,9 +454,9 @@ function renderReagents(){
       <span class="tag tag-neutral">成员申请 → 管理员审核 → 正式生效</span>
     </div>
     <div class="table-wrap"><table><thead><tr>
-      <th>品名</th><th>CAS号</th><th>规格数量</th><th>现存数量</th>
+      <th>品名</th><th>CAS号</th><th>分类 / 组别</th><th>规格 / 纯度</th><th>包装规格</th><th>品牌</th><th>现存数量</th>
       <th>储存位置</th><th>公安管制类别</th><th>危险特性</th><th>操作</th>
-    </tr></thead><tbody id="reagents-body">${recordRows()}</tbody></table></div>
+    </tr></thead><tbody id="reagents-body">${recordRows()}</tbody></table></div><div id="v3-pager" class="v3-pager">${pagerHTML()}</div>
   </div>`;
 }
 function requestTitle(r){
@@ -552,7 +590,13 @@ function newRequest(action,record=null) {
     <div class="form-grid">
       ${formField("name","试剂品名 *",original.name,true,true)}
       ${formField("cas","CAS号",original.cas)}
-      ${formField("spec","规格数量（包装信息）",original.spec)}
+      <label>一级分类<input name="reagent_class" list="v3-class-list" value="${esc(original.reagent_class||"")}" maxlength="150" placeholder="选择或填写分类"></label>
+      <datalist id="v3-class-list">${classes().map(c=>`<option value="${esc(c)}"></option>`).join("")}</datalist>
+      <label>二级试剂组别<input name="reagent_group" list="v3-group-list" value="${esc(original.reagent_group||"")}" maxlength="150" placeholder="选择或填写组别"></label>
+      <datalist id="v3-group-list">${groupsFor(original.reagent_class).map(c=>`<option value="${esc(c)}"></option>`).join("")}</datalist>
+      ${formField("purity","规格 / 纯度",original.purity)}
+      ${formField("brand","品牌",original.brand)}
+      ${formField("spec","包装规格",original.spec)}
       ${formField("quantity","实际库存数量",original.quantity??"")}
       ${formField("unit","计量单位（瓶 / g / mL 等）",original.unit)}
       ${formField("storage_location","储存位置",original.storage_location)}
@@ -592,12 +636,12 @@ function previewRequest(id) {
   const r=requests.find(x=>x.id===id);
   if(!r)return;
   const fields={
-    name:"品名",cas:"CAS号",spec:"规格数量",quantity:"实际库存",unit:"单位",
+    name:"品名",cas:"CAS号",reagent_class:"一级分类",reagent_group:"试剂组别",purity:"规格 / 纯度",brand:"品牌",spec:"包装规格",quantity:"实际库存",unit:"单位",
     storage_location:"储存位置",control_category:"公安管制类别",
     hazard_tags:"危险特性",remarks:"备注"
   };
   const old=records.find(x=>x.id===r.reagent_id);
-  const data=r.payload||{};
+  const data=r.action==="update"?{...(old||{}),...(r.payload||{})}:(r.payload||{});
   let body="";
   if(r.action==="archive")body=`<p>申请归档：<b>${esc(requestTitle(r))}</b></p>`;
   else body=`<div class="diff-grid">${Object.entries(fields).map(([key,label])=>
@@ -613,18 +657,135 @@ function previewRequest(id) {
     </div><div class="review-preview">${body}</div>
     <div class="modal-footer"><button class="btn" data-act="close-modal">关闭</button></div>`);
 }
+async function readXlsx(file){
+ if(file.size>20*1024*1024)throw Error('本地预览仅支持 20 MB 以内的普通 XLSX 文件。');
+ const buf=await file.arrayBuffer(),v=new DataView(buf),utf=new TextDecoder('utf-8');
+ let end=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--)if(v.getUint32(i,true)===0x06054b50){end=i;break;}
+ if(end<0)throw Error('文件不是有效的 XLSX 压缩包。');
+ let ptr=v.getUint32(end+16,true),entries=new Map(),num=v.getUint16(end+10,true),expanded=0;
+ for(let i=0;i<num;i++){
+  if(v.getUint32(ptr,true)!==0x02014b50)throw Error('无法识别工作簿目录。');
+  const method=v.getUint16(ptr+10,true),size=v.getUint32(ptr+20,true),uncompressed=v.getUint32(ptr+24,true),n=v.getUint16(ptr+28,true),x=v.getUint16(ptr+30,true),c=v.getUint16(ptr+32,true),off=v.getUint32(ptr+42,true);
+  const path=utf.decode(new Uint8Array(buf,ptr+46,n));
+  entries.set(path,{method,size,uncompressed,off});ptr+=46+n+x+c;
+ }
+ const parser=new DOMParser(),els=(doc,n)=>Array.from(doc.getElementsByTagNameNS('*',n));
+ async function xml(path,optional=false){
+  const e=entries.get(path);if(!e){if(optional)return null;throw Error('缺少工作簿组成文件：'+path);}
+  expanded+=e.uncompressed;if(expanded>60*1024*1024)throw Error('工作簿解压内容过大。');
+  if(v.getUint32(e.off,true)!==0x04034b50)throw Error('工作簿压缩数据异常。');
+  const start=e.off+30+v.getUint16(e.off+26,true)+v.getUint16(e.off+28,true);
+  let bytes=new Uint8Array(buf,start,e.size);
+  if(e.method===8){
+   if(typeof DecompressionStream==='undefined')throw Error('请使用近期版本的 Edge 或 Chrome 打开此预览。');
+   bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }else if(e.method!==0)throw Error('工作簿压缩方式不受支持。');
+  if(bytes.byteLength!==e.uncompressed)throw Error('工作簿解压长度异常。');
+  const d=parser.parseFromString(utf.decode(bytes),'application/xml');
+  if(d.getElementsByTagName('parsererror').length)throw Error('工作簿 XML 格式错误。');
+  return d;
+ }
+ const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels'),ss=await xml('xl/sharedStrings.xml',true);
+ const strings=ss?els(ss,'si').map(si=>els(si,'t').map(t=>t.textContent).join('')):[];
+ const paths=new Map(els(rels,'Relationship').map(r=>[r.getAttribute('Id'),r.getAttribute('Target')]));
+ function normalize(p){const parts=[];for(const x of p.split('/')){if(x==='..')parts.pop();else if(x&&x!=='.')parts.push(x);}return parts.join('/');}
+ function col(ref){let n=0;for(const c of (ref.match(/^[A-Z]+/i)||['A'])[0].toUpperCase())n=n*26+c.charCodeAt(0)-64;return n-1;}
+ const headers={'试剂分类':'category','试剂名称':'name','CAS 号':'cas','规格／纯度':'purity','包装规格':'pack','当前库存':'quantity','品牌':'brand','存放位置':'location','试剂组别':'group'};
+ const normalizeHeader=s=>String(s??'').trim().replace(/\s+/g,'').replace(/／/g,'/');
+ const headerMap=new Map(Object.entries(headers).map(([k,v])=>[normalizeHeader(k),v]));
+ let result=[],sheets=0,skipped=[];
+ for(const sh of els(wb,'sheet')){
+  const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');
+  const target=paths.get(rid);if(!target)continue;
+  const d=await xml(normalize(target.startsWith('/')?target:'xl/'+target));
+  const raw=els(d,'row').map(r=>{
+   let vals=[];
+   for(const c of els(r,'c')){
+    const i=col(c.getAttribute('r')||'A1'),t=c.getAttribute('t'),node=els(c,'v')[0];
+    let val=node?.textContent??'';
+    if(t==='s')val=strings[Number(val)]??'';
+    if(t==='inlineStr')val=els(c,'t').map(x=>x.textContent).join('');
+    vals[i]=val;
+   }return vals;
+  });
+  const hi=raw.findIndex(r=>r.some(v=>normalizeHeader(v)==='试剂名称')&&r.some(v=>normalizeHeader(v)==='试剂分类'));
+  if(hi<0){skipped.push(sh.getAttribute('name'));continue;}
+  const map=raw[hi].map(v=>headerMap.get(normalizeHeader(v)));
+  if(!Object.values(headers).every(v=>map.includes(v)))throw Error('工作表 '+sh.getAttribute('name')+' 缺少必要表头。');
+  sheets++;
+  for(let i=hi+1;i<raw.length;i++){
+   const obj={};
+   map.forEach((k,j)=>{if(k)obj[k]=clean(raw[i][j]);});
+   if(!obj.name)continue;
+   const qty=obj.quantity;obj.quantity=qty===''?null:Number(qty);
+   if(obj.quantity!==null&&(!Number.isFinite(obj.quantity)||obj.quantity<0))throw Error('库存数量格式异常，请检查 '+sh.getAttribute('name')+' 工作表。');
+   result.push(obj);
+  }
+ }
+ if(!result.length)throw Error('没有找到符合本次 Excel 表头的试剂记录。');
+ return {result,sheets,skipped};
+}
+
+
+const clean=v=>String(v??"").trim();
+function mapImportRow(o,i){
+  const r={name:clean(o.name),cas:clean(o.cas),spec:clean(o.spec),purity:clean(o.purity),brand:clean(o.brand),
+    reagent_class:clean(o.reagent_class),reagent_group:clean(o.reagent_group),quantity:clean(o.quantity),
+    unit:clean(o.unit),storage_location:clean(o.storage_location),control_category:clean(o.control_category)||"待核定",
+    hazard_tags:Array.isArray(o.hazard_tags)?o.hazard_tags:clean(o.hazard_tags).split(/[、,，;；|]/).map(clean).filter(Boolean),
+    remarks:clean(o.remarks)};
+  if(!r.name||r.name.length>200)throw Error(`第 ${i+1} 条：品名缺失或超过200字`);
+  if(r.cas==="/"){r.cas="";r.remarks=[r.remarks,"原表 CAS 栏为“/”，待核对"].filter(Boolean).join("；");}
+  if(r.cas&&!/^\d{2,7}-\d{2}-\d$/.test(r.cas))throw Error(`第 ${i+1} 条：CAS号格式不正确，请核对原文件`);
+  if(r.quantity!==""&&(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(r.quantity)||Number(r.quantity)>99999999999))throw Error(`第 ${i+1} 条：库存数量不是有效非负数字`);
+  if(!categories.includes(r.control_category))throw Error(`第 ${i+1} 条：公安管制类别无效`);
+  if(!r.hazard_tags.length)r.hazard_tags=["待核定"];
+  r.hazard_tags=[...new Set(r.hazard_tags)];
+  if(r.hazard_tags.length>8||r.hazard_tags.some(h=>!hazardOptions.includes(h))||(r.hazard_tags.includes("待核定")&&r.hazard_tags.length>1))throw Error(`第 ${i+1} 条：危险特性无效`);
+  for(const [k,n] of Object.entries({spec:150,purity:150,brand:150,reagent_class:150,reagent_group:150,unit:30,storage_location:250,remarks:1500}))if(r[k].length>n)throw Error(`第 ${i+1} 条：字段内容过长`);
+  return r;
+}
+async function readImport(file){
+  if(file.size>20*1024*1024)throw Error("仅支持20MB以内的文件");
+  let raw=[];
+  if(/\.xlsx$/i.test(file.name)){
+    const {result}=await readXlsx(file);
+    raw=result.map(r=>({name:r.name,cas:r.cas,spec:r.pack,purity:r.purity,brand:r.brand,
+      reagent_class:r.category,reagent_group:r.group,quantity:r.quantity,storage_location:r.location,
+      unit:"",control_category:"待核定",hazard_tags:["待核定"],remarks:""}));
+  }else if(/\.csv$/i.test(file.name)){
+    const input=parseCSV(await file.text());if(input.length<2)throw Error("CSV 没有有效数据");
+    const normalize=s=>clean(s).replace(/\s+/g,"").replace(/／/g,"/");
+    const header=input[0].map(normalize);
+    const aliases={name:["品名","试剂名称"],cas:["CAS号"],spec:["规格数量","包装规格"],
+      quantity:["库存数量","当前库存","现存数量"],unit:["单位"],storage_location:["储存位置","存放位置"],
+      control_category:["管制类别","公安管制类别"],hazard_tags:["危险特性"],remarks:["备注"],
+      reagent_class:["试剂分类","一级分类"],reagent_group:["试剂组别"],purity:["规格/纯度"],brand:["品牌"]};
+    const indices=Object.fromEntries(Object.entries(aliases).map(([k,v])=>[k,header.findIndex(x=>v.includes(x))]));
+    if(["name","cas","spec","quantity","storage_location"].some(k=>indices[k]<0))throw Error("CSV 必须包含品名、CAS号、包装规格、库存数量、储存位置");
+    raw=input.slice(1).map(row=>Object.fromEntries(Object.entries(indices).map(([k,i])=>[k,i<0?"":row[i]])));
+  }else throw Error("请选择 .xlsx 或 UTF-8 .csv 文件");
+  if(!raw.length||raw.length>1000)throw Error("一次只能导入1至1000条");
+  return raw.map(mapImportRow);
+}
+function importSummary(mapped){
+  const key=r=>[r.name,r.cas,r.spec,r.purity,r.brand,r.storage_location].map(v=>clean(v).toLowerCase()).join("\u001f");
+  const weak=r=>[r.name,r.cas,r.spec,r.storage_location].map(v=>clean(v).toLowerCase()).join("\u001f");
+  const existing=new Set(records.map(weak)),seen=new Set();let dup=0,overlap=0;
+  for(const r of mapped){let k=key(r);if(seen.has(k))dup++;seen.add(k);if(existing.has(weak(r)))overlap++;}
+  return {dup,overlap,unknown:mapped.filter(r=>r.quantity==="").length,casMissing:mapped.filter(r=>!r.cas).length};
+}
+
 function openImport(){
   if(!isAdmin())return;
   modalState={type:"import"};
-  openModal("导入 Excel 转换的 CSV 台账",`<form id="import-form">
-    <div class="info-banner">仅管理员可执行 CSV 导入。请先在本地核对文件，
-      核对记录后从电脑本地选择文件。CSV 不需要上传到 GitHub。</div>
-    <label>选择 CSV 文件<input id="csv-file" name="csv" type="file" accept=".csv,text/csv" required></label>
-    <p class="mini muted" style="line-height:1.8">必需字段：品名、CAS号、规格数量、库存数量、单位、储存位置、管制类别、备注。
-      可选第九列“危险特性”（多项用“、”分隔），旧版八列表格仍然兼容，缺省按“待核定”导入。
-      导入会新增记录，不会自动去重；如已导入，请勿重复执行。</p>
+  openModal("导入 Excel / CSV 台账",`<form id="import-form">
+    <div class="info-banner">支持原库存汇总表的8个工作表及旧版CSV。Excel 在浏览器本机解析；确认后仅向原 Supabase 数据库提交数据。不需要上传真实文件到 GitHub。</div>
+    <label>选择文件<input id="csv-file" name="csv" type="file" accept=".xlsx,.csv" required></label>
+    <p class="mini muted">每次最多1000条。缺失库存保留为空，未提供管制类别或危险特性时为“待核定”。Excel 没有计量单位列，不擅自填为“瓶”。导入是新增，不覆盖、不自动去重。</p>
+    <div id="import-summary" class="note" style="margin-top:12px">选择文件后点击核对；确认前不会写入数据库。</div>
     <div class="modal-footer"><button type="button" class="btn" data-act="close-modal">取消</button>
-      <button class="btn btn-primary" type="submit">核对并导入</button></div>
+      <button class="btn btn-primary" type="submit">核对并确认导入</button></div>
   </form>`);
 }
 function parseCSV(text){
@@ -650,7 +811,8 @@ function parseCSV(text){
   return rows;
 }
 function csvQuote(value){
-  const s=String(value??"");
+  const raw=String(value??"");
+  const s=/^[=+\-@\t\r]/.test(raw)?"\'"+raw:raw;
   return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;
 }
 function downloadCSV(){
@@ -658,7 +820,7 @@ function downloadCSV(){
     ["品名","name"],["CAS号","cas"],["规格数量","spec"],
     ["库存数量","quantity"],["单位","unit"],["储存位置","storage_location"],
     ["管制类别","control_category"],["备注","remarks"],
-    ["危险特性","hazard_tags"]
+    ["危险特性","hazard_tags"],["试剂分类","reagent_class"],["试剂组别","reagent_group"],["规格／纯度","purity"],["品牌","brand"]
   ];
   const lines=[cols.map(x=>csvQuote(x[0])).join(",")];
   filteredRecords().forEach(r=>lines.push(cols.map(x=>csvQuote(x[1]==="hazard_tags"?hazardText(r):r[x[1]])).join(",")));
@@ -711,6 +873,7 @@ document.addEventListener("submit",async(event)=>{
       const action=modalState.action;
       const payload={
         name:data.name,cas:data.cas,spec:data.spec,quantity:data.quantity,
+        reagent_class:data.reagent_class,reagent_group:data.reagent_group,purity:data.purity,brand:data.brand,
         unit:data.unit,storage_location:data.storage_location,
         control_category:data.control_category,
         hazard_tags:new FormData(form).getAll("hazard_tags"),remarks:data.remarks
@@ -738,27 +901,12 @@ document.addEventListener("submit",async(event)=>{
     }
     if(form.id==="import-form"){
       const file=$("#csv-file")?.files?.[0];
-      if(!file)throw new Error("请选择 CSV 文件");
-      const input=parseCSV(await file.text());
-      if(input.length<2)throw new Error("CSV 文件内没有有效台账记录");
-      const header=input[0].map(x=>x.trim());
-      const need=["品名","CAS号","规格数量","库存数量","单位","储存位置","管制类别","备注"];
-      if(!need.every(x=>header.includes(x)))throw new Error(
-        `CSV 表头不完整，需要：${need.join("、")}`);
-      const values=(i,col)=>String(i[header.indexOf(col)]??"").trim();
-      const mapped=input.slice(1).map(row=>({
-        name:values(row,"品名"),cas:values(row,"CAS号"),
-        spec:values(row,"规格数量"),quantity:values(row,"库存数量"),
-        unit:values(row,"单位"),storage_location:values(row,"储存位置"),
-        control_category:values(row,"管制类别")||"待核定",
-        hazard_tags:header.includes("危险特性") ?
-          (values(row,"危险特性").split(/[、,，;；|]/).map(x=>x.trim()).filter(Boolean).length ?
-            values(row,"危险特性").split(/[、,，;；|]/).map(x=>x.trim()).filter(Boolean) : ["待核定"])
-          : ["待核定"],
-        remarks:values(row,"备注")
-      }));
-      if(mapped.length>300)throw new Error("单次最多导入300条，请分批导入");
-      if(!window.confirm(`将新增 ${mapped.length} 条记录（不会自动去重），确定已核对文件吗？`))return;
+      if(!file)throw new Error("请选择 Excel / CSV 文件");
+      const mapped=await readImport(file);
+      const s=importSummary(mapped);
+      const info=`拟新增 ${mapped.length} 条；数量待盘点 ${s.unknown} 条；CAS待填写 ${s.casMissing} 条；文件内可能重复 ${s.dup} 条；与当前库存名称/CAS/包装/位置可能重复 ${s.overlap} 条。`;
+      if($("#import-summary"))$("#import-summary").textContent=info;
+      if(!window.confirm(info+"\n原记录不会被覆盖。请确认未重复导入，确定写入数据库？"))return;
       const count=checkError(await sb.rpc("import_reagents",{p_rows:mapped}));
       closeModal();await refresh();showToast(`成功导入 ${count} 条记录`);
     }
@@ -770,7 +918,17 @@ document.addEventListener("click",async(event)=>{
   const act=target.dataset.act;
   if(act==="retry-boot"){await start();return;}
   if(act==="profile"){openProfile();return;}
+  if(act==="class-browse"){
+    search="";catFilter="";advanced=blankFilters();advanced.reagent_class=target.dataset.class||"";advancedOpen=true;reagentPage=1;switchView("reagents");return;
+  }
+  if(act==="location-browse"){
+    search="";catFilter="";advanced=blankFilters();advanced.exactLocation=target.dataset.location;advanced.location=target.dataset.location==="__missing__"?"":target.dataset.location;advancedOpen=true;reagentPage=1;switchView("reagents");return;
+  }
+  if(act==="page-prev"||act==="page-next"){
+    reagentPage+=act==="page-next"?1:-1;renderReagentRows();return;
+  }
   if(act==="reset-filters"){
+    reagentPage=1;
     search="";catFilter="";advanced=blankFilters();
     advancedOpen=true;renderApp();return;
   }
@@ -843,16 +1001,23 @@ document.addEventListener("input",event=>{
   const id=event.target.id;
   if(id==="reagent-search")search=event.target.value;
   else if({"advanced-name":"name","advanced-cas":"cas",
-      "advanced-location":"location","advanced-spec":"spec"}[id]){
+      "advanced-location":"location","advanced-spec":"spec","advanced-purity":"purity"}[id]){
     const key={"advanced-name":"name","advanced-cas":"cas",
-      "advanced-location":"location","advanced-spec":"spec"}[id];
+      "advanced-location":"location","advanced-spec":"spec","advanced-purity":"purity"}[id];
     advanced[key]=event.target.value;
+    if(key==="location")delete advanced.exactLocation;
   } else return;
-  renderReagentRows();
+  reagentPage=1;renderReagentRows();
 });
 document.addEventListener("change",event=>{
   const id=event.target.id;
   if(id==="category-filter")catFilter=event.target.value;
+  else if(id==="advanced-class"){advanced.reagent_class=event.target.value;advanced.reagent_group="";reagentPage=1;renderApp();return;}
+  else if(id==="advanced-group")advanced.reagent_group=event.target.value;
+  else if(id==="advanced-brand")advanced.brand=event.target.value;
+  else if(event.target.name==="reagent_class"){
+    const dl=$("#v3-group-list");if(dl)dl.innerHTML=groupsFor(event.target.value).map(c=>`<option value="${esc(c)}"></option>`).join("");return;
+  }
   else if(id==="advanced-hazard")advanced.hazard=event.target.value;
   else if(id==="advanced-stock")advanced.stock=event.target.value;
   else if(id==="advanced-sort")advanced.sort=event.target.value;
@@ -872,7 +1037,7 @@ document.addEventListener("change",event=>{
     }
     return;
   } else return;
-  renderReagentRows();
+  reagentPage=1;renderReagentRows();
 });
 document.addEventListener("toggle",event=>{
   if(event.target.id==="advanced-search-panel")advancedOpen=event.target.open;
@@ -886,5 +1051,6 @@ function renderReagentRows(){
   labelTableCells(body.closest("table"));
   const count=$("#reagent-count");
   if(count)count.textContent=`当前 ${filteredRecords().length} 条 / 全部 ${records.length} 条`;
+  const pager=$("#v3-pager");if(pager)pager.innerHTML=pagerHTML();
 }
 start();

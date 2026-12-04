@@ -495,3 +495,14 @@ table td, .member-row, .timeline-detail { overflow-wrap: anywhere; }
   .member-display-name {font-size:17px;}
 }
 @media(max-width:380px){.advanced-grid{grid-template-columns:1fr;}.hazard-checkboxes{grid-template-columns:1fr 1fr;}}
+
+/* V3 分类及分页：保留 V2 原有手机卡片、导航与权限界面。 */
+.v3-class-card{margin-bottom:18px}
+.v3-class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.v3-cat{display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;border:1px solid #d9e7e2;background:#f8fbfa;border-radius:11px;padding:13px;color:#234d4a;cursor:pointer;min-width:0;font-size:15px;font-weight:650;min-height:53px}
+.v3-cat span{overflow-wrap:anywhere;min-width:0}.v3-cat strong{color:#14695e;font-size:23px;font-variant-numeric:tabular-nums}
+.v3-cat.selected,.v3-cat:hover{border-color:#7db7a8;background:#e5f2ed}
+.v3-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 18px;border-top:1px solid #e4ebe8}
+.v3-pager button:disabled{opacity:.45;cursor:default}
+@media(min-width:721px){#reagents-body td{overflow-wrap:anywhere}#reagents-body td .wrap{min-width:100px}.card:has(#reagents-body) table{min-width:1160px}}
+@media(max-width:720px){.v3-class-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.v3-cat{font-size:14px;padding:10px;min-height:50px}.v3-cat strong{font-size:20px}.v3-pager{padding:13px}.v3-class-card .card-head{flex-wrap:wrap}}
