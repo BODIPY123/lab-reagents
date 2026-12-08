@@ -1,0 +1,272 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>实验室存放地图 · Lab Ledger V3.2.1</title><style>
+:root{color-scheme:light;--ink:#153845;--teal:#166b63;--soft:#e2f0ed;--muted:#667e84;--line:#d7e3df;--paper:#f3f7f5;--white:#fff;--amber:#fff4df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #348f84}
+a{color:var(--teal);text-decoration:none}.top{background:var(--ink);color:white}.top-inner{max-width:1460px;margin:auto;padding:22px 30px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:13px}.brand-mark{border:1px solid #77aea8;border-radius:11px;width:44px;height:44px;display:grid;place-items:center;font-size:24px;color:#b8ded5}.eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#a9d4cb}.brand strong{font-size:21px}.top a,.top button{color:white;background:transparent;border:1px solid #52747d;border-radius:9px;padding:8px 13px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{max-width:1460px;margin:auto;padding:30px}.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}h1{font-size:32px;margin:0 0 4px;line-height:1.25}h2{font-size:20px;margin:0}p{margin:0}.muted{color:var(--muted)}.small{font-size:13px}.kicker{font-size:11px;color:var(--teal);font-weight:800;letter-spacing:2px;margin-bottom:6px}
+.notice{margin:18px 0;padding:13px 17px;border:1px solid #eed9ac;background:#fffaf0;border-radius:10px;color:#765b2e;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat{background:white;border:1px solid var(--line);border-radius:13px;padding:15px 19px}.stat b{font-size:30px;display:block;color:var(--teal);line-height:1.15;margin-top:4px}
+.searchbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:white;padding:13px;border:1px solid var(--line);border-radius:12px;margin:0 0 18px}.searchbox input{flex:1;min-width:180px;border:1px solid var(--line);padding:12px 14px;border-radius:9px;background:#fbfdfc}.btn{border:1px solid var(--line);background:white;border-radius:8px;padding:9px 13px;font-weight:650}.btn:hover{background:var(--soft)}.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:#105b54}
+.workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}.panel-head{padding:17px 20px;border-bottom:1px solid var(--line)}.panel-body{padding:17px 20px}.rooms{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.room{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:white;font-weight:700}.room.active{background:var(--teal);color:white;border-color:var(--teal)}.room small{font-weight:500;margin-left:8px;opacity:.8}
+.plan{border:3px solid #8ca8a4;border-radius:12px;min-height:240px;position:relative;background-color:#f4f9f7;background-image:linear-gradient(#e2ede8 1px,transparent 1px),linear-gradient(90deg,#e2ede8 1px,transparent 1px);background-size:22px 22px;padding:16px}.plan-title{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;font-weight:700;margin-bottom:15px;color:#4d716e}.devices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(105px,auto);gap:12px;min-height:110px;grid-auto-flow:row}.device{grid-column:span 3;min-width:0;display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:12px;border-radius:10px;border:2px solid #a7c3be;background:#e5eeeb;color:var(--ink);gap:5px;overflow-wrap:anywhere;position:relative}.device.fridge{background:#e4f1f5;border-color:#acc7d0}.device.active{box-shadow:0 0 0 2px var(--teal) inset;border-color:var(--teal);background:#cae5dc}.device:hover{border-color:var(--teal)}.device-top{display:flex;gap:8px;align-items:center;min-width:0}.device-icon{font-size:23px;flex:none;width:34px;text-align:center;color:var(--teal)}.device b{font-size:16px}.device-count{font-size:13px;color:#4b696c}.aisle{border:1px dashed #b0c4c0;border-radius:8px;color:#839b97;text-align:center;padding:8px;font-size:12px;margin:15px 0 0}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:12px 0 0}.legend i{display:inline-block;width:12px;height:12px;border:1px solid #a7c3be;background:#e5eeeb;border-radius:3px;vertical-align:-1px;margin-right:4px}.legend i.blue{background:#e4f1f5;border-color:#acc7d0}
+.layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}.layer{border:1px solid var(--line);border-radius:9px;padding:10px 12px;text-align:left;background:#f8fbfa;display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}.layer.active{border-color:var(--teal);background:var(--soft);color:#105b54;font-weight:750}.layer b{font-size:18px}.layer span{overflow-wrap:anywhere}.layer .sub{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.results-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.result-list{display:flex;flex-direction:column}.item{padding:12px 18px;border-bottom:1px solid #e9efed;display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,auto);gap:8px;align-items:start}.item:last-child{border-bottom:0}.item-title{font-weight:750;overflow-wrap:anywhere}.item-meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}.location-button{font-size:12px;color:var(--teal);border:0;padding:0;background:none;text-align:left;overflow-wrap:anywhere;display:inline-block;margin-top:5px;text-decoration:underline;text-decoration-color:#afc9c4;text-underline-offset:3px}.qty{font-weight:750;text-align:right;font-size:19px;overflow-wrap:anywhere}.qty small{display:block;font-size:11px;color:var(--muted);font-weight:400}.pages{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}.pages button:disabled{opacity:.4;cursor:not-allowed}.empty{padding:40px 22px;text-align:center;color:var(--muted)}.error{border:1px solid #d7b5b5;background:#fff4f4;padding:20px;border-radius:12px;color:#8e3636;overflow-wrap:anywhere}.footer{margin-top:20px;color:#7c9694;font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.top-inner,main{padding:18px}.panel-body,.panel-head{padding:14px}.intro h1{font-size:27px}}
+@media(max-width:490px){.top-inner,main{padding:13px}.brand strong{font-size:17px}.stats{gap:6px}.stat{padding:10px 8px}.stat b{font-size:24px}.stat .small{font-size:11px}.devices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-auto-rows:minmax(105px,auto)}.device{grid-column:auto!important;grid-row:auto!important}.device-top{gap:4px;align-items:flex-start}.device-icon{font-size:20px;width:24px}.device b{font-size:14px}.plan{padding:10px}.layers{gap:6px}.layer{padding:9px}.item{padding:11px 13px}.searchbox{padding:9px}.notice{font-size:13px}.room{padding:8px}.top .actions{width:100%}}
+
+/* Floor-plan layer: scale-independent, keyboard-accessible SVG, plus large device buttons. */
+.plan{background:#fff;border:1px solid #d7e3df;padding:12px;min-height:0}
+.floor-wrap{width:100%;background:#f6faf8;border:1px solid #e3ece8;border-radius:10px;overflow:hidden}
+.floor-wrap svg{display:block;width:100%;height:auto}
+.floor-wrap[hidden],.aisle[hidden],.floor-wrap:not([hidden])~.aisle{display:none}
+.floor-wrap:not([hidden]){margin-bottom:15px}
+.floor-wrap svg .fp-node{cursor:pointer}
+.floor-wrap svg .fp-node:focus{outline:none}
+.floor-wrap svg .fp-node:focus .fp-equipment,.floor-wrap svg .fp-node:hover .fp-equipment{stroke:#166b63;stroke-width:3}
+.floor-wrap svg .fp-node.selected .fp-equipment{stroke:#166b63;stroke-width:4}
+.floor-wrap svg .fp-node.selected .fp-title{fill:#0c6359;font-weight:800}
+.floor-wrap svg .fp-title{font-size:19px;font-weight:700;fill:#153845}
+.floor-wrap svg .fp-status{font-size:15px;fill:#647d7b}
+.floor-wrap svg .fp-node.pending .fp-equipment{stroke-dasharray:5 4}
+.device.pending{border-style:dashed;background:#f7f8f7}
+.device.pending.active{background:#e6eeeb;border-color:#166b63}
+.device.active{border-style:solid}
+.plan-title{margin:0 0 10px}.plan .devices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-auto-rows:minmax(77px,auto)}
+.plan .device{grid-column:auto!important;grid-row:auto!important;padding:10px;justify-content:flex-start}
+.device-count{margin-left:42px}.device-top{align-items:center}
+.plan-caption{margin:0 0 10px}
+.legend i.pending{background:#f7f8f7;border:1px dashed #8ea39f}
+@media(max-width:490px){.plan .device{padding:8px}.device-count{margin-left:0;font-size:12px}.floor-wrap svg .fp-title{font-size:21px}.floor-wrap svg .fp-status{font-size:17px}}
+</style></head><body>
+<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark">⌬</div><div><div class="eyebrow">LAB LEDGER / V3.2.1</div><strong>实验室试剂云台账</strong></div></div><div class="actions"><span class="small" id="mode">存放位置管理</span><a id="back" href="./index.html">← 返回台账</a><button id="refresh">↻ 刷新库存</button></div></div></header>
+<main><div class="intro"><div><div class="kicker">STORAGE DIRECTORY</div><h1>试剂存放地图</h1><p class="muted">从房间到柜体、从柜体到每一层，快速定位试剂。</p></div></div>
+<div class="notice" id="notice">平面图依据实验室草图绘制，仅表示相对位置，不是测绘图或消防疏散图。未盘点不等于库存为空。</div>
+<div id="status" role="status">正在读取库存…</div>
+<div id="workspace-root" hidden>
+<section class="stats"><div class="stat"><span class="small muted">已登记房间</span><b id="rooms-count">—</b></div><div class="stat"><span class="small muted">地图柜体节点</span><b id="devices-count">—</b></div><div class="stat"><span class="small muted">在库记录数</span><b id="count">—</b></div></section>
+<div class="searchbox"><label for="search" style="font-weight:750">全库搜索</label><input id="search" placeholder="输入试剂名称、CAS、品牌或储存位置" autocomplete="off"><button class="btn" id="clear">清空搜索</button></div>
+<div class="workspace">
+<div class="panel" id="map-panel"><div class="panel-head"><h2>01 / 房间与柜体</h2><p class="muted small">选择房间，点击设备查看层位和对应库存。</p></div>
+<div class="panel-body"><div id="rooms" class="rooms"></div><div class="plan"><div class="plan-title"><span id="plan-title">—</span><span>俯视示意 / 非实测</span></div><div id="floor" class="floor-wrap" hidden></div><p class="muted small plan-caption" id="plan-caption">点击柜体查看库存</p><div id="devices" class="devices"></div><div class="aisle" id="aisle">该房间尚未配置平面图</div></div><div class="legend"><span><i></i>试剂柜 / 其他柜体</span><span><i class="blue"></i>冰箱 / 冷柜</span><span><i class="pending"></i>待盘点</span></div>
+<div style="border-top:1px solid var(--line);margin-top:20px;padding-top:15px"><div class="kicker">02 / SHELVES</div><h2 id="selected-title">请选择设备</h2><p class="small muted">点击某一层，右侧清单同步更新。</p><div class="layers" id="layers"></div></div></div></div>
+<div class="panel" id="result-panel"><div class="panel-head"><div class="results-head"><h2 id="result-title">试剂清单</h2><span class="small muted" id="result-count">—</span></div><p class="muted small" id="result-sub"></p></div><div id="results" class="result-list"></div><div class="pages"><button class="btn" id="prev">上一页</button><span id="page-label" class="small muted">—</span><button class="btn" id="next">下一页</button></div></div>
+</div></div><div class="footer"><span>LAB LEDGER · 存放地图 V3.2.1</span><span>库存变更仍在原台账操作 · 地图不直接写入数据库</span></div></main>
+<script src="./config.js"></script><script type="module">
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const text=v=>String(v??"").trim();
+const lower=v=>text(v).toLowerCase();
+const demo=Array.isArray(window.LOCAL_PREVIEW_RECORDS);
+let layouts=Array.isArray(window.LOCAL_MAP_LAYOUT)?window.LOCAL_MAP_LAYOUT:[];
+let sb=null, records=[], groups=new Map(), room="", device="", layer="", q="", page=0, allowed=false, loading=false;
+const perPage=25;
+const unassigned="未标房间", unknownDevice="待补位置", noLayer="未分层";
+const layerNum=s=>{let m=String(s).match(/^第([一二三四五六七八九十\d]+)层$/);if(!m)return 1000;let a={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};return a[m[1]]||Number(m[1])||999;};
+function parsePath(value){
+  let s=text(value);
+  if(!s)return {room:unassigned,device:unknownDevice,layer:noLayer};
+  const hits=[];
+  for(const a of layouts)for(const d of a.devices||[])for(const alias of d.aliases||[]){
+    if(text(alias.value)===s)hits.push({room:a.room,device:d.name,layer:alias.layer||noLayer});
+  }
+  if(hits.length===1)return hits[0];
+  let p=s.split(/\s*(?:\/|／|→|>)\s*/).filter(Boolean);
+  if(p.length>=2)return {room:p[0],device:p[1],layer:p.slice(2).join(" / ")||noLayer};
+  let m=s.match(/^(.*?)[-－\s]*(第[一二三四五六七八九十\d]+层)$/);
+  if(m&&m[1])return {room:unassigned,device:m[1].replace(/[-－\s]+$/,""),layer:m[2]};
+  return {room:unassigned,device:s,layer:noLayer};
+}
+function addDevice(r,d,c={}){
+  if(!groups.has(r))groups.set(r,new Map());
+  let g=groups.get(r);
+  if(!g.has(d))g.set(d,{name:d,rows:[],layers:new Map(),kind:c.kind||(/冰箱|冷柜/.test(d)?"fridge":"cabinet"),col:c.col,row:c.row,span:c.span,status:c.status||"untracked",rect:c.rect,label:c.label});
+  return g.get(d);
+}
+function rebuild(){
+  groups=new Map();
+  for(let a of layouts){
+    for(let d of a.devices||[]){
+      const v=addDevice(a.room,d.name,d);
+      for(let l of d.layers||[])v.layers.set(l,[]);
+    }
+  }
+  records.forEach((r,i)=>{
+    const path=parsePath(r.storage_location);
+    const d=addDevice(path.room,path.device);
+    let row={...r,_path:path,_i:i};
+    d.rows.push(row);if(!d.layers.has(path.layer))d.layers.set(path.layer,[]);
+    d.layers.get(path.layer).push(row);
+  });
+  if(!groups.has(room))room=layouts.find(a=>a.floorPlan&&groups.has(a.room))?.room||groups.keys().next().value||"";
+  const g=groups.get(room);
+  if(!g?.has(device)){device=g?.keys().next().value||"";layer="";}
+  if(layer&&!g?.get(device)?.layers.has(layer))layer="";
+}
+function roomTotal(g){return [...g.values()].reduce((n,d)=>n+d.rows.length,0)}
+function field(r,...keys){for(let k of keys){if(text(r[k]))return text(r[k]);}return ""}
+function matching(r,query){
+  const terms=lower(query).split(/\s+/).filter(Boolean);
+  const hay=lower([r.name,r.cas,r.brand,r.spec,r.purity,r.package_spec,r.storage_location,r.reagent_category,r.reagent_group,r.category,r.remarks].join(" "));
+  return terms.every(t=>hay.includes(t));
+}
+function allRows(){return [...groups.values()].flatMap(g=>[...g.values()].flatMap(d=>d.rows))}
+function visible(){
+  if(q.trim())return allRows().filter(r=>matching(r,q));
+  const d=groups.get(room)?.get(device);
+  return layer?d?.layers.get(layer)||[]:d?.rows||[];
+}
+function pos(d){
+  let span=Number(d.span||3),col=Number(d.col),row=Number(d.row);
+  if(!Number.isInteger(span)||span<1||span>6)span=3;
+  let st=`grid-column:span ${span}`;
+  if(Number.isInteger(col)&&col>=1&&col+span-1<=6)st=`grid-column:${col}/span ${span}`;
+  if(Number.isInteger(row)&&row>0&&row<=30)st+=`;grid-row:${row}`;
+  return st;
+}
+
+function countLabel(d){
+  return d.rows.length?`${d.rows.length} 条记录`:d.status==="pending"?"待盘点":d.status==="registered"?"暂无在库记录":"暂无登记";
+}
+function pending(d){return d.status==="pending"&&!d.rows.length}
+function n(v,min,max,fallback){
+  let x=Number(v);return Number.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;
+}
+function drawFloor(g){
+  let config=layouts.find(a=>a.room===room&&a.floorPlan);
+  let el=$("#floor");
+  if(!config){el.hidden=true;el.innerHTML="";$("#aisle").hidden=false;$("#plan-caption").textContent="未配置平面图 · 可通过柜体列表查看库存";return}
+  el.hidden=false;$("#aisle").hidden=true;$("#plan-caption").textContent="点击图中设备，或下方对应按钮，查看层位和库存。";
+  const doors=(config.doors||[]).map(d=>{
+    const left=d.side==="left",x=left?48:752,y=n(d.y,52,420,90),h=n(d.h,20,100,75);
+    return `<g aria-label="${left?"左侧":"右侧"}门"><path d="M${x} ${y}v${h}" stroke="#f6faf8" stroke-width="9"/><path d="M${x} ${y}v${h}" stroke="#91aaa4" stroke-width="2" stroke-dasharray="5 4"/><text x="${left?66:734}" y="${y+h/2+5}" text-anchor="${left?"start":"end"}" font-size="16" fill="#69847e">门</text></g>`;
+  }).join("");
+  const nodes=[...g.values()].filter(d=>Array.isArray(d.rect)&&d.rect.length===4).map(d=>{
+    let [x,y,w,h]=d.rect.map(Number);
+    if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return "";
+    let lab=Array.isArray(d.label)?d.label:[x+w/2,y+h+20,"middle"];
+    const lx=n(lab[0],0,800,x+w/2),ly=n(lab[1],15,490,y+h+20),anchor=["start","middle","end"].includes(lab[2])?lab[2]:"middle";
+    const p=pending(d),sel=d.name===device;
+    const fill=p?"#eef2ef":sel?"#b9dfd3":d.kind==="fridge"?"#d4e8ee":"#dceae3";
+    const stroke=p?"#91aaa4":d.kind==="fridge"?"#6e9da8":"#739c8b";
+    const midX=x+w/2,midY=y+h/2;
+    return `<g class="fp-node ${p?"pending":""} ${sel?"selected":""}" role="button" tabindex="0" data-device="${esc(d.name)}" aria-label="${esc(d.name+"，"+countLabel(d))}" aria-pressed="${sel}">
+      <title>${esc(d.name+" · "+countLabel(d))}</title>
+      <rect class="fp-equipment" x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+      ${d.kind==="fridge"?`<path d="M${x+7} ${midY}H${x+w-7} M${x+10} ${y+9}v${Math.min(14,h/4)}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" fill="none"/>`:`<path d="M${midX} ${y+6}v${h-12} M${midX-6} ${midY-4}v8 M${midX+6} ${midY-4}v8" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`}
+      <text class="fp-title" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(d.name)}</text>
+      <text class="fp-status" x="${lx}" y="${ly+20}" text-anchor="${anchor}">${esc(countLabel(d))}</text>
+    </g>`;
+  }).join("");
+  el.innerHTML=`<svg viewBox="0 0 800 520" role="group" aria-label="${esc(room)}实验室储存位置平面图" xmlns="http://www.w3.org/2000/svg">
+  <rect x="48" y="48" width="704" height="424" fill="#fff" stroke="#73928b" stroke-width="3"/>
+  <text x="400" y="29" text-anchor="middle" font-size="15" font-weight="700" letter-spacing="2" fill="#64837d">${esc(room)} · 位置示意</text>
+  ${doors}${nodes}
+  <text x="400" y="252" text-anchor="middle" fill="#a4b5ae" font-size="17" letter-spacing="3">室内空间</text>
+  <text x="400" y="274" text-anchor="middle" fill="#a4b5ae" font-size="12">未绘制实验台及其他设施</text>
+  <text x="400" y="503" text-anchor="middle" fill="#8ca19a" font-size="12">非实测比例 · 以现场为准</text>
+  </svg>`;
+}
+
+function draw(){
+  if(!allowed)return;
+  const g=groups.get(room)||new Map(), d=g.get(device);
+  $("#count").textContent=records.length;
+  $("#devices-count").textContent=[...groups.values()].reduce((n,g)=>n+g.size,0);
+  $("#rooms-count").textContent=[...groups.keys()].filter(r=>r!==unassigned).length;
+  $("#rooms").innerHTML=[...groups].map(([k,v])=>`<button class="room ${k===room?"active":""}" data-room="${esc(k)}" aria-pressed="${k===room}">${esc(k)} <small>${roomTotal(v)} 条</small></button>`).join("");
+  $("#plan-title").textContent=room||"尚无房间";drawFloor(g);
+  $("#devices").innerHTML=[...g.values()].map(v=>`<button class="device ${v.kind==="fridge"?"fridge":""} ${pending(v)?"pending":""} ${v.name===device?"active":""}" data-device="${esc(v.name)}" style="${pos(v)}" aria-pressed="${v.name===device}">
+    <span class="device-top"><span class="device-icon" aria-hidden="true">${v.kind==="fridge"?"▥":"▤"}</span><b>${esc(v.name)}</b></span><span class="device-count">${esc(countLabel(v))}${v.layers.size?` · ${v.layers.size} 个层位`:""}${layouts.find(a=>a.room===room&&a.floorPlan)&&!v.rect?" · 平面位置待补":""}</span></button>`).join("")||'<p class="muted">暂无设备</p>';
+  $("#selected-title").textContent=device?`${room} / ${device}`:"请选择设备";
+  const layers=d?[...d.layers].sort(([a],[b])=>layerNum(a)-layerNum(b)||a.localeCompare(b,"zh-CN")):[];
+  $("#layers").innerHTML=d&&!pending(d)?[["",d.rows],...layers].map(([k,v])=>`<button class="layer ${k===layer?"active":""}" data-layer="${esc(k)}" aria-pressed="${k===layer}"><span>${esc(k||"全部层位")}${k&&v.length===0?'<small class="sub">暂无登记</small>':""}</span><b>${v.length}</b></button>`).join(""):(d&&pending(d)?'<p class="muted small" style="grid-column:1/-1">尚未盘点，层数及试剂库存等待补充。</p>':"");
+  drawResults();
+}
+function drawResults(){
+  if(!allowed)return;
+  const data=visible().slice().sort((a,b)=>text(a.name).localeCompare(text(b.name),"zh-CN")||a._i-b._i);
+  let pages=Math.max(1,Math.ceil(data.length/perPage));page=Math.max(0,Math.min(page,pages-1));
+  $("#result-title").textContent=q.trim()?"全库搜索结果":(layer||device||"试剂清单");
+  $("#result-sub").textContent=q.trim()?"点击结果中的位置，定位至对应柜体和层位。":`${room} / ${device||"请选择设备"}${layer?" / "+layer:""}`;
+  const selected=groups.get(room)?.get(device), waiting=!q.trim()&&selected&&pending(selected);
+  $("#result-count").textContent=waiting?"待盘点":`${data.length} 条`;
+  $("#results").innerHTML=data.slice(page*perPage,(page+1)*perPage).map(r=>{
+    const spec=[field(r,"purity","grade"),field(r,"package_spec","packaging_spec","spec"),field(r,"brand")].filter(Boolean).join(" · ");
+    const meta=[r.cas?"CAS "+r.cas:"CAS 待填写",spec,field(r,"reagent_category","category")].filter(Boolean).join(" · ");
+    return `<article class="item"><div><div class="item-title">${esc(r.name||"未填写名称")}</div><div class="item-meta">${esc(meta)}</div><button class="location-button" data-locate="${r._i}">${esc(r.storage_location||"待补位置")}</button></div><div class="qty">${esc(r.quantity??"待盘点")} ${esc(r.unit||"")}<small>登记库存</small></div></article>`;
+  }).join("")||(waiting?'<div class="empty"><strong>此设备尚未盘点</strong><p>后续导入该设备的试剂清单后，将自动显示库存。</p></div>':'<div class="empty">暂无匹配的库存记录。</div>');
+  $("#page-label").textContent=`第 ${page+1} / ${pages} 页`;
+  $("#prev").disabled=page===0;$("#next").disabled=page>=pages-1;
+}
+function clearQuery(){q="";$("#search").value="";page=0}
+function setRoom(r){if(!groups.has(r))return;room=r;device=groups.get(r).keys().next().value||"";layer="";clearQuery();draw()}
+function locate(i){let r=records[i];if(!r)return;const p=parsePath(r.storage_location);room=p.room;device=p.device;layer=p.layer;clearQuery();draw();$("#map-panel").scrollIntoView({block:"start",behavior:"smooth"})}
+function hideData(msg){
+  allowed=false;records=[];groups=new Map();layouts=[];$("#floor").innerHTML="";$("#results").innerHTML="";$("#workspace-root").hidden=true;$("#status").hidden=false;
+  $("#status").innerHTML=`<div class="error">${esc(msg)}<p style="margin-top:12px"><a class="btn" href="./index.html">返回原台账登录</a></p></div>`;
+}
+async function readLive(){
+  if(loading)return;loading=true;
+  $("#workspace-root").hidden=true;$("#status").hidden=false;$("#status").textContent="正在检查成员权限并读取库存…";
+  allowed=false;records=[];groups=new Map();
+  try{
+    if(!sb){
+      const cfg=window.LAB_CONFIG||{};
+      if(!cfg.supabaseUrl||!cfg.supabasePublishableKey)throw Error("未找到原网站 config.js 配置");
+      const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2?bundle");
+      sb=createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){hideData("登录已退出，请重新登录。");}});
+    }
+    let u=await sb.auth.getUser();
+    if(u.error||!u.data?.user)throw Error("请先在原台账登录授权成员账号");
+    let m=await sb.from("members").select("id,active,role").eq("id",u.data.user.id).maybeSingle();
+    if(m.error)throw Error(m.error.message);
+    if(m.data?.active!==true)throw Error("当前账号未获有效成员权限");
+    const config=await sb.from("lab_map_rooms_v321").select("room_key,layout").order("room_key");
+    if(config.error)throw Error("受保护平面图配置读取失败，请确认已执行 V3.2.1 私有 SQL。"+config.error.message);
+    const loaded=(config.data||[]).filter(x=>x.layout&&Array.isArray(x.layout.devices)).map(x=>({...x.layout,room:x.room_key}));
+    let all=[];
+    for(let i=0;i<200;i++){
+      const x=await sb.from("reagents").select("*").eq("active",true).order("id",{ascending:true}).range(i*500,i*500+499);
+      if(x.error)throw Error(x.error.message);
+      let batch=x.data||[];all.push(...batch);if(batch.length<500)break;
+      if(i===199)throw Error("库存超过当前读取上限，请联系管理员");
+    }
+    // Recheck identity and active membership after the paginated read.
+    let end=await sb.auth.getUser();
+    if(end.error||end.data?.user?.id!==u.data.user.id)throw Error("登录状态已改变");
+    let check=await sb.from("members").select("active").eq("id",u.data.user.id).maybeSingle();
+    if(check.error||check.data?.active!==true)throw Error("成员权限已失效");
+    layouts=loaded;records=all;allowed=true;rebuild();$("#status").hidden=true;$("#workspace-root").hidden=false;draw();
+    $("#mode").textContent="实时库存 · 已验证成员";
+  }catch(e){hideData("无法打开地图："+(e?.message||"未知错误"))}
+  finally{loading=false}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,[data-device]");if(!b)return;
+  if(b.id==="refresh"){if(demo){records=window.LOCAL_PREVIEW_RECORDS;rebuild();draw()}else readLive();return}
+  if(!allowed)return;
+  if(b.hasAttribute("data-room")){setRoom(b.dataset.room);return}
+  if(b.hasAttribute("data-device")){device=b.dataset.device;layer="";clearQuery();draw();return}
+  if(b.hasAttribute("data-layer")){layer=b.dataset.layer;clearQuery();draw();return}
+  if(b.hasAttribute("data-locate")){locate(Number(b.dataset.locate));return}
+  if(b.id==="prev"){page--;drawResults();return}
+  if(b.id==="next"){page++;drawResults();return}
+  if(b.id==="clear"){clearQuery();drawResults()}
+});
+document.addEventListener("keydown",e=>{
+  const g=e.target.closest?.("svg [data-device]");
+  if(!g||!allowed||!(e.key==="Enter"||e.key===" "))return;
+  e.preventDefault();const name=g.dataset.device;device=name;layer="";clearQuery();draw();
+  [...$("#floor").querySelectorAll("[data-device]")].find(x=>x.dataset.device===name)?.focus();
+});
+$("#search").addEventListener("input",e=>{if(allowed){q=e.target.value;page=0;drawResults()}});
+if(demo){
+  $("#back").hidden=true;$("#mode").textContent="本地预览 · 不连接数据库";
+  $("#notice").textContent="本地预览：使用已有的库存清单，平面图按草图绘制；实际库存以现场和正式台账为准。旧位置别名仅用于地图导航，原数据不被修改。此文件不得上传到公开仓库。";
+  records=window.LOCAL_PREVIEW_RECORDS;allowed=true;rebuild();$("#status").hidden=true;$("#workspace-root").hidden=false;draw();
+}else{
+  readLive();
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&allowed)readLive()});
+}
+</script></body></html>
