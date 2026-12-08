@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>实验室存放地图 · Lab Ledger V3.2.1</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lab Ledger V3.3.1 · 找试剂</title><style>
 :root{color-scheme:light;--ink:#153845;--teal:#166b63;--soft:#e2f0ed;--muted:#667e84;--line:#d7e3df;--paper:#f3f7f5;--white:#fff;--amber:#fff4df}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
 button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #348f84}
@@ -37,20 +37,177 @@ main{max-width:1460px;margin:auto;padding:30px}.intro{display:flex;justify-conte
 .plan-caption{margin:0 0 10px}
 .legend i.pending{background:#f7f8f7;border:1px dashed #8ea39f}
 @media(max-width:490px){.plan .device{padding:8px}.device-count{margin-left:0;font-size:12px}.floor-wrap svg .fp-title{font-size:21px}.floor-wrap svg .fp-status{font-size:17px}}
+
+/* V3.3: orthographic 3D projection, linked room and shelf views, exact-location results. */
+[hidden]{display:none!important}
+.workspace{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.view-switch{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.view-switch button{font-size:12px;border:1px solid #d7e3df;padding:5px 11px;border-radius:6px;background:#fff}
+.view-switch button[aria-pressed=true]{background:#166b63;border-color:#166b63;color:white;font-weight:700}
+.scene3d{background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#eef5f2 78%);border:1px solid #dbe8e3;border-radius:10px;overflow:hidden;touch-action:pan-y;user-select:none}
+.scene3d svg{display:block;width:100%;height:auto}
+.scene3d .model-face{cursor:pointer}
+.scene3d .model-face:hover{filter:brightness(1.05);stroke:#136e64;stroke-width:2}
+.scene3d .model-face:focus,.scene3d .model-pin:focus{outline:none;stroke:#bc8427;stroke-width:3}
+.scene3d .model-pin{cursor:pointer}
+.scene3d.dragging,.scene3d.dragging *{cursor:grabbing}
+.view-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 2px}
+.view-tools label{display:flex;align-items:center;gap:5px;flex:1;min-width:125px;font-size:12px;color:#52736e}
+.view-tools input{min-width:50px;max-width:100%;width:100%;accent-color:#166b63}
+.view-tools output{min-width:35px;font-size:11px;text-align:right}
+.view-tools button{padding:6px 9px;font-size:12px}
+.search-status{padding:11px 14px;margin:-8px 0 16px;border-left:3px solid #609c8d;background:#e9f3ee;border-radius:0 8px 8px 0;color:#245e54;font-size:14px;overflow-wrap:anywhere}
+.focus-path{padding:13px 15px;background:#e6f2ed;border:1px solid #c5ded1;border-radius:10px;margin:12px 0 6px;overflow-wrap:anywhere}
+.focus-path strong{display:block;font-size:18px;line-height:1.45;color:#105f54}
+.focus-path .target-name{font-size:13px;margin-top:6px;color:#285a53;font-weight:650}
+.focus-path .focus-note{font-size:12px;color:#547a71;margin-top:4px}
+.shelf-stage{border:1px solid #dce7e3;background:#f7faf8;border-radius:10px;overflow:hidden;margin:12px 0}
+.shelf-stage svg{display:block;width:100%;height:auto;max-height:380px}
+.shelf-stage .shelf-hit{cursor:pointer}
+.shelf-stage .shelf-hit:focus{outline:none}
+.shelf-stage .shelf-hit:focus rect.hit-frame,.shelf-stage .shelf-hit:hover rect.hit-frame{stroke:#af781c;stroke-width:2}
+.shelf-stage .shelf-hit[aria-pressed=true] rect.hit-frame{stroke:#13766a;stroke-width:2}
+.shelf-caption{padding:0 12px 9px;color:#647c76;font-size:11px;text-align:center}
+.item.is-target{background:#eaf5ee;box-shadow:inset 3px 0 #168075}
+.location-button{display:inline-block;margin-top:7px;text-decoration:none;border:1px solid #c8ded6;background:#f2f8f4;border-radius:6px;padding:6px 9px;font-weight:650;color:#166b63;max-width:100%;white-space:normal}
+.location-button:hover{background:#dfeee7;border-color:#83afa1}
+.item-path{display:block;color:#355d54;font-size:12px;font-weight:650;margin-top:5px;overflow-wrap:anywhere}
+.item .path-warning{color:#926a23}
+.locate-pill{display:inline-block;font-size:11px;font-weight:700;color:#166b63;margin:0 0 4px}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.shelf-stage svg{max-height:350px}}
+@media(max-width:490px){.view-tools label{min-width:115px}.focus-path strong{font-size:16px}.view-tools{gap:8px}.shelf-stage svg{max-height:320px}.search-status{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.right-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.view-tools label{white-space:nowrap}
+.view-tools label input{min-width:40px}
+#result-panel .result-list{max-height:255px;overflow-y:auto;overscroll-behavior:contain}
+.focus-panel .focus-path{margin-top:0}
+.focus-panel .shelf-stage svg{max-height:315px}
+.focus-panel .panel-body{padding-top:14px}
+@media(max-width:900px){.right-stack{gap:12px}#result-panel .result-list{max-height:340px}.focus-panel .shelf-stage svg{max-height:335px}}
+
+/* V3.3.1 interaction refinements. All inventory and physical coordinates stay private. */
+:root{--accent:#166b63;--ink:#153845}
+body{background:#f3f7f5}
+main{max-width:1560px;padding-top:20px}
+.intro h1{font-size:32px;letter-spacing:-.7px}
+.notice{font-size:12px;margin:10px 0;padding:8px 12px}
+.stats{margin:10px 0;gap:8px}
+.stat{padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stat b{font-size:23px;margin:0}.stat .small{font-size:12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.search-dock{position:sticky;top:0;z-index:9;background:#f3f7f5;padding:7px 0 8px}
+.searchbox{margin:0;padding:8px;gap:7px;box-shadow:0 4px 12px #18443c07;flex-wrap:nowrap;border-radius:12px}
+.searchbox input{min-width:0;font-size:17px;padding:12px 8px;border:0;background:transparent}
+.searchbox:focus-within{outline:2px solid #8abfb0;border-color:#8abfb0}
+.searchbox input:focus-visible{outline:none}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.search-icon{font-size:29px;color:#166b63;padding:0 5px;line-height:1}
+.searchbox .btn{flex:none;min-height:44px}
+.search-hint{display:flex;justify-content:space-between;color:#688079;font-size:11px;padding:5px 4px 0;gap:8px}
+kbd{font-family:inherit;border:1px solid #d4e1d9;background:white;border-radius:4px;padding:0 4px}
+.search-status{margin:0 0 12px;padding:9px 12px}
+.workspace{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.panel-head{padding:13px 16px}.panel-body{padding:12px 16px}
+.plan{padding:9px}.rooms{margin-bottom:8px}.plan-title{margin-bottom:6px}
+.camera-quick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%}
+.camera-quick button{flex:1;white-space:nowrap;min-height:36px}
+.view-tools{display:block;padding:8px 0 0}
+.camera-details{font-size:12px;color:#55736b;margin-top:8px}
+.camera-details summary{cursor:pointer;padding:5px 0}
+.camera-sliders{display:flex;gap:8px;flex-wrap:wrap}
+.camera-sliders label{min-width:110px}
+.plan-caption{font-size:12px}
+.scene3d{touch-action:pan-y}
+.scene3d svg{max-height:390px}
+.plan .devices{grid-auto-rows:minmax(63px,auto);gap:6px}
+.plan .device{padding:8px}.device-count{font-size:12px}
+.right-stack{gap:12px}
+#result-panel .result-list{max-height:300px}
+.location-groups{background:#f7faf8;border-bottom:1px solid #dce7e1;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;max-height:175px;overflow:auto;align-items:center}
+.location-groups .group-title{flex-basis:100%;font-size:12px;font-weight:700;color:#42685d}
+.group-chip{font-size:12px;font-weight:650;display:inline-flex;gap:7px;align-items:center;text-align:left;padding:7px 9px;border-radius:8px;border:1px solid #d3e1d9;background:#fff;max-width:100%;overflow-wrap:anywhere}
+.group-chip b{font-size:11px;white-space:nowrap;font-weight:650}
+.group-chip[aria-pressed=true]{color:#115e51;background:#dceee5;border-color:#75ad98}
+.group-chip:hover{border-color:#75ad98}
+.result-row{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit}
+.result-row:hover{background:#f0f7f3}
+.result-row:focus-visible{outline-offset:-3px}
+.result-row .item-title{font-size:15px}
+.result-row .item-path{font-size:13px}
+.result-row .go-locate{display:inline-block;margin-top:5px;color:#166b63;font-size:12px;font-weight:700}
+.result-row.is-target .go-locate{color:#17634f}
+.result-row .qty{font-size:16px;min-width:52px}
+.focus-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.focus-head .btn{font-size:12px;white-space:nowrap;padding:6px 9px}
+.focus-path strong{font-size:19px}.focus-path .target-name{font-size:14px}
+.focus-panel .shelf-stage svg{max-height:275px}
+.layers{display:flex;flex-wrap:wrap;gap:6px}
+.layer{flex:1 0 85px;font-size:12px;padding:6px 9px;min-height:38px;gap:5px}
+.layer b{font-size:13px}
+.layer .sub{font-size:10px}
+.jump-nav{display:none}
+#map-panel,#focus-panel,#result-panel{scroll-margin-top:120px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#153845;color:#fff;z-index:20;padding:11px 20px;border-radius:10px;max-width:90vw;font-size:14px;box-shadow:0 6px 25px #15384535;text-align:center}
+@media(min-width:901px){.right-stack.target-first #focus-panel{order:-1}.right-stack.target-first #result-panel .result-list{max-height:230px}}
+@media(max-width:900px){
+ main{padding:13px}.workspace{display:flex;flex-direction:column;gap:12px}
+ #map-panel,.right-stack{width:100%}
+ .right-stack{display:contents}
+ #result-panel{order:0;width:100%}
+ #focus-panel{order:1;width:100%}
+ #map-panel{order:2}
+ .workspace.browse-mode #map-panel{order:0}
+ .workspace.browse-mode #focus-panel{order:1}
+ .workspace.browse-mode #result-panel{order:2}
+ .jump-nav{display:flex;gap:5px;margin-top:6px}
+ .jump-nav .btn{flex:1;font-size:12px;min-height:34px;padding:5px 8px}
+ .search-dock{padding-top:5px}
+ .keyboard-hint{display:none}
+ #map-panel,#focus-panel,#result-panel{scroll-margin-top:142px}
+ #result-panel .result-list{max-height:250px}
+ .location-groups{max-height:150px}
+ .stat{padding:8px;display:block}.stat b{font-size:22px}.stat .small{font-size:11px}
+ .focus-panel .shelf-stage svg{max-height:285px}
+ .scene3d svg{max-height:330px}
+}
+@media(max-width:490px){
+ .searchbox input{font-size:16px;padding:9px 2px}
+ .searchbox{gap:4px;padding:5px}
+ .searchbox .btn{font-size:13px;min-height:40px;padding:7px 9px}
+ .search-icon{font-size:25px;padding:0 2px}
+ .intro h1{font-size:27px}
+ .panel-body{padding:11px}.panel-head{padding:12px}
+ .result-row .item-title{font-size:14px}
+ .focus-path strong{font-size:17px}
+ .camera-quick button{min-height:38px;padding:6px 7px}
+}
 </style></head><body>
-<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark">⌬</div><div><div class="eyebrow">LAB LEDGER / V3.2.1</div><strong>实验室试剂云台账</strong></div></div><div class="actions"><span class="small" id="mode">存放位置管理</span><a id="back" href="./index.html">← 返回台账</a><button id="refresh">↻ 刷新库存</button></div></div></header>
-<main><div class="intro"><div><div class="kicker">STORAGE DIRECTORY</div><h1>试剂存放地图</h1><p class="muted">从房间到柜体、从柜体到每一层，快速定位试剂。</p></div></div>
-<div class="notice" id="notice">平面图依据实验室草图绘制，仅表示相对位置，不是测绘图或消防疏散图。未盘点不等于库存为空。</div>
+<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark">⌬</div><div><div class="eyebrow">LAB LEDGER / V3.3.1</div><strong>实验室试剂云台账</strong></div></div><div class="actions"><span class="small" id="mode">存放位置管理</span><a id="back" href="./index.html">← 返回台账</a><button id="refresh">↻ 刷新库存</button></div></div></header>
+<main><div class="intro"><div><div class="kicker">STORAGE DIRECTORY</div><h1>找试剂</h1><p class="muted">输入名称或 CAS 号，直接找到房间、柜体和具体层位。</p></div></div>
+<div class="notice" id="notice">三维模型沿用已登记的平面图，柜体高度、外观和层间距均为示意。试剂层位取自库存字段，未登记的信息不推测。</div>
 <div id="status" role="status">正在读取库存…</div>
 <div id="workspace-root" hidden>
 <section class="stats"><div class="stat"><span class="small muted">已登记房间</span><b id="rooms-count">—</b></div><div class="stat"><span class="small muted">地图柜体节点</span><b id="devices-count">—</b></div><div class="stat"><span class="small muted">在库记录数</span><b id="count">—</b></div></section>
-<div class="searchbox"><label for="search" style="font-weight:750">全库搜索</label><input id="search" placeholder="输入试剂名称、CAS、品牌或储存位置" autocomplete="off"><button class="btn" id="clear">清空搜索</button></div>
-<div class="workspace">
-<div class="panel" id="map-panel"><div class="panel-head"><h2>01 / 房间与柜体</h2><p class="muted small">选择房间，点击设备查看层位和对应库存。</p></div>
-<div class="panel-body"><div id="rooms" class="rooms"></div><div class="plan"><div class="plan-title"><span id="plan-title">—</span><span>俯视示意 / 非实测</span></div><div id="floor" class="floor-wrap" hidden></div><p class="muted small plan-caption" id="plan-caption">点击柜体查看库存</p><div id="devices" class="devices"></div><div class="aisle" id="aisle">该房间尚未配置平面图</div></div><div class="legend"><span><i></i>试剂柜 / 其他柜体</span><span><i class="blue"></i>冰箱 / 冷柜</span><span><i class="pending"></i>待盘点</span></div>
-<div style="border-top:1px solid var(--line);margin-top:20px;padding-top:15px"><div class="kicker">02 / SHELVES</div><h2 id="selected-title">请选择设备</h2><p class="small muted">点击某一层，右侧清单同步更新。</p><div class="layers" id="layers"></div></div></div></div>
-<div class="panel" id="result-panel"><div class="panel-head"><div class="results-head"><h2 id="result-title">试剂清单</h2><span class="small muted" id="result-count">—</span></div><p class="muted small" id="result-sub"></p></div><div id="results" class="result-list"></div><div class="pages"><button class="btn" id="prev">上一页</button><span id="page-label" class="small muted">—</span><button class="btn" id="next">下一页</button></div></div>
-</div></div><div class="footer"><span>LAB LEDGER · 存放地图 V3.2.1</span><span>库存变更仍在原台账操作 · 地图不直接写入数据库</span></div></main>
+<div class="search-dock" id="search-dock"><div class="searchbox"><span class="search-icon" aria-hidden="true">⌕</span><label class="sr-only" for="search">搜索试剂</label><input id="search" type="search" placeholder="试剂名称 / CAS 号 / 品牌 / 位置" autocomplete="off" enterkeyhint="search"><button class="btn" id="clear" type="button" aria-label="清空搜索">清空</button><button id="search-go" type="button" class="btn primary">查找</button></div>
+<div class="search-hint"><span>边输入边匹配 · 点击结果即定位</span><span class="keyboard-hint"><kbd>/</kbd> 搜索　<kbd>Esc</kbd> 清空</span></div>
+<div class="jump-nav" aria-label="页面快捷导航"><button id="jump-results" class="btn">搜索结果</button><button id="jump-map" class="btn">3D 地图</button><button id="jump-focus" class="btn">具体层位</button></div></div>
+<div id="search-status" class="search-status" role="status" hidden></div><div class="workspace">
+<div class="panel" id="map-panel"><div class="panel-head"><h2>实验室地图</h2><p class="muted small">点击柜体，或搜索试剂自动定位。</p></div>
+<div class="panel-body"><div id="rooms" class="rooms"></div><div class="plan"><div class="plan-title"><span id="plan-title">—</span><div class="view-switch" role="group" aria-label="地图视图">
+<button type="button" id="show3d" aria-pressed="true">3D 立体</button>
+<button type="button" id="show2d" aria-pressed="false">2D 平面</button></div></div><div id="floor" class="floor-wrap" hidden></div><div id="scene3d" class="scene3d" hidden></div>
+<div id="view-tools" class="view-tools" hidden><div class="camera-quick" aria-label="地图快捷操作"><button id="turn-left" class="btn" aria-label="向左旋转">↶ 左转</button><button id="turn-right" class="btn" aria-label="向右旋转">↷ 右转</button><button id="zoom-out" class="btn" aria-label="缩小">−</button><button id="zoom-in" class="btn" aria-label="放大">＋</button><button id="top-view" class="btn">俯视</button><button id="reset-camera" class="btn">复位</button></div><details class="camera-details"><summary>精细调整视角</summary><div class="camera-sliders">
+<label>旋转 <input id="yaw" type="range" min="-180" max="180" step="1" value="35"><output id="yaw-label">35°</output></label>
+<label>俯仰 <input id="tilt" type="range" min="24" max="82" step="1" value="43"><output id="tilt-label">43°</output></label>
+<label>缩放 <input id="zoom" type="range" min="75" max="145" step="5" value="100"><output id="zoom-label">100%</output></label>
+</div></details></div><p class="muted small plan-caption" id="plan-caption">点击柜体查看库存</p><div class="kicker" style="margin-top:14px">选择柜体</div><div id="devices" class="devices"></div><div class="aisle" id="aisle">该房间尚未配置平面图</div></div><div class="legend"><span><i></i>试剂柜 / 其他柜体</span><span><i class="blue"></i>冰箱 / 冷柜</span><span><i class="pending"></i>待盘点</span></div>
+</div></div>
+<div class="right-stack"><div class="panel" id="result-panel"><div class="panel-head"><div class="results-head"><h2 id="result-title">试剂清单</h2><span class="small muted" id="result-count">—</span></div><p class="muted small" id="result-sub"></p></div><div id="location-groups" class="location-groups" hidden></div><div id="results" class="result-list"></div><div class="pages"><button class="btn" id="prev">上一页</button><span id="page-label" class="small muted">—</span><button class="btn" id="next">下一页</button></div></div>
+<section id="focus-panel" class="panel focus-panel"><div class="panel-head"><div class="focus-head"><h2>具体存放位置</h2><button class="btn" id="copy-path" type="button" hidden>复制位置</button></div><p id="selected-title" class="small muted">请选择设备</p></div><div class="panel-body">
+<div id="focus-path" class="focus-path" aria-live="polite" hidden></div><div id="shelf-stage" class="shelf-stage" hidden><div id="shelf-model"></div><div class="shelf-caption">点击层位查看清单 · 柜体和层间距为示意</div></div>
+<p class="small muted">按登记层号定位，不推测层内瓶位。</p><div class="layers" id="layers"></div></div></section></div></div></div><div class="footer"><span>LAB LEDGER · 存放地图 V3.3.1</span><span>库存变更仍在原台账操作 · 地图不直接写入数据库</span></div><div id="toast" class="toast" role="status" hidden></div></main>
 <script src="./config.js"></script><script type="module">
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -60,6 +217,8 @@ const demo=Array.isArray(window.LOCAL_PREVIEW_RECORDS);
 let layouts=Array.isArray(window.LOCAL_MAP_LAYOUT)?window.LOCAL_MAP_LAYOUT:[];
 let sb=null, records=[], groups=new Map(), room="", device="", layer="", q="", page=0, allowed=false, loading=false;
 const perPage=25;
+let groupKey="", lastQuery="", toastTimer=0, readEpoch=0;
+let mode3d=true, yaw=35, tilt=43, zoom=100, target=null, drag=null, suppressClick=false;
 const unassigned="未标房间", unknownDevice="待补位置", noLayer="未分层";
 const layerNum=s=>{let m=String(s).match(/^第([一二三四五六七八九十\d]+)层$/);if(!m)return 1000;let a={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};return a[m[1]]||Number(m[1])||999;};
 function parsePath(value){
@@ -106,7 +265,7 @@ function roomTotal(g){return [...g.values()].reduce((n,d)=>n+d.rows.length,0)}
 function field(r,...keys){for(let k of keys){if(text(r[k]))return text(r[k]);}return ""}
 function matching(r,query){
   const terms=lower(query).split(/\s+/).filter(Boolean);
-  const hay=lower([r.name,r.cas,r.brand,r.spec,r.purity,r.package_spec,r.storage_location,r.reagent_category,r.reagent_group,r.category,r.remarks].join(" "));
+  const hay=lower([r.name,r.cas,r.brand,r.spec,r.purity,r.package_spec,r.storage_location,r.reagent_category,r.reagent_group,r.category,r.remarks,r._path?.room,r._path?.device,r._path?.layer,pathText(r._path)].join(" "));
   return terms.every(t=>hay.includes(t));
 }
 function allRows(){return [...groups.values()].flatMap(g=>[...g.values()].flatMap(d=>d.rows))}
@@ -167,6 +326,267 @@ function drawFloor(g){
   </svg>`;
 }
 
+
+function pathKey(p){return JSON.stringify([p?.room,p?.device,p?.layer])}
+function pathText(p){return p?[p.room===unassigned?"房间待补充":p.room,p.device===unknownDevice?"柜体待补充":p.device,p.layer===noLayer?"层位待补充":p.layer].join(" / "):"位置待补充"}
+function getConfig(){return layouts.find(a=>a.room===room&&a.floorPlan)}
+function frontSide(d){
+  if(!Array.isArray(d?.rect))return "";
+  const [x,z,w,l]=d.rect.map(Number);
+  const a=[["top",Math.abs(z-48)],["left",Math.abs(x-48)],["bottom",Math.abs(472-z-l)],["right",Math.abs(752-x-w)]];
+  a.sort((a,b)=>a[1]-b[1]);return a[0][0];
+}
+function cameraFor(d){
+  const f=frontSide(d);yaw=({top:35,left:35,bottom:145,right:-35})[f]??35;
+  tilt=43;zoom=100;
+}
+function choosePath(p,adjust=true){
+  room=p.room;device=p.device;layer=p.layer;
+  if(adjust)cameraFor(groups.get(room)?.get(device));
+}
+function selectTarget(row,automatic=false,amount=1){
+  choosePath(row._path);target={key:pathKey(row._path),index:automatic&&amount>1?null:row._i,amount};
+}
+function inferTarget(){
+  target=null;
+  if(!q.trim())return;
+  const matches=visible(), locations=new Set(matches.map(r=>pathKey(r._path)));
+  if(locations.size===1)selectTarget(matches[0],true,matches.length);
+}
+function setSearch(s){q=s;groupKey="";page=0;inferTarget();draw()}
+function matchGroups(){
+  const m=new Map();
+  if(q.trim())for(const r of visible()){
+    const k=pathKey(r._path);
+    if(!m.has(k))m.set(k,{key:k,path:r._path,rows:[]});
+    m.get(k).rows.push(r);
+  }
+  return [...m.values()].sort((a,b)=>a.path.room.localeCompare(b.path.room,"zh-CN")||a.path.device.localeCompare(b.path.device,"zh-CN")||layerNum(a.path.layer)-layerNum(b.path.layer)||a.path.layer.localeCompare(b.path.layer,"zh-CN"));
+}
+function drawGroups(){
+  const el=$("#location-groups"), list=matchGroups();
+  el.hidden=!q.trim()||list.length<2;
+  if(el.hidden){el.innerHTML="";return}
+  el.innerHTML=`<div class="group-title">找到 ${list.length} 个登记位置 · 点击选择</div><button class="group-chip" data-group="-1" aria-pressed="${!groupKey}">全部位置 <b>${visible().length} 条</b></button>`+list.map((g,i)=>`<button class="group-chip" data-group="${i}" aria-pressed="${g.key===groupKey}">${esc(pathText(g.path))} <b>${g.rows.length} 条</b></button>`).join("");
+}
+function chooseGroup(i){
+  if(i===-1){groupKey="";target=null;page=0;draw();return}
+  const g=matchGroups()[i];if(!g)return;
+  groupKey=g.key;page=0;selectTarget(g.rows[0],true,g.rows.length);draw();
+}
+function scrollToPanel(id){
+  const el=$("#"+id);if(!el)return;
+  el.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function showToast(message){
+  clearTimeout(toastTimer);$("#toast").textContent=message;$("#toast").hidden=false;
+  toastTimer=setTimeout(()=>{$("#toast").hidden=true;$("#toast").textContent=""},2000);
+}
+async function copyPath(){
+  if(!allowed||!device)return;
+  const value=pathText({room,device,layer:layer||"全部层位"});
+  try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
+    else{const t=document.createElement("textarea");t.value=value;t.style.cssText="position:fixed;left:-9999px;top:0";document.body.append(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw Error("copy");}
+    showToast("已复制存放位置");
+  }catch(e){showToast("复制未成功，可长按或选中位置文字复制")}
+}
+function browseChoice(kind,value){
+  if(!allowed)return;
+  let same=[];
+  if(q.trim()){
+    const matches=visible();
+    same=matches.filter(r=>kind==="room"?r._path.room===value:kind==="device"?r._path.room===room&&r._path.device===value:r._path.room===room&&r._path.device===device&&(!value||r._path.layer===value));
+  }
+  if(kind==="room"){if(!groups.has(value))return;room=value;device=groups.get(room).keys().next().value||"";layer=""}
+  else if(kind==="device"){device=value;layer="";cameraFor(groups.get(room)?.get(device))}
+  else layer=value;
+  target=null;groupKey="";page=0;
+  if(q.trim()){
+    const keys=new Set(same.map(r=>pathKey(r._path)));
+    if(keys.size===1){groupKey=pathKey(same[0]._path);selectTarget(same[0],true,same.length)}
+  }
+  draw();
+}
+function activateSearch(){
+  if(!q.trim()){$("#search").focus();return}
+  const m=matchGroups();
+  if(m.length===1&&target)scrollToPanel("focus-panel");
+  else scrollToPanel("result-panel");
+}
+function drawSearchStatus(){
+  const el=$("#search-status");
+  if(!q.trim()){el.hidden=true;el.textContent="";return}
+  const matches=visible(), locations=new Set(matches.map(r=>pathKey(r._path)));
+  el.hidden=false;
+  if(!matches.length)el.textContent="没有匹配的库存记录，请尝试其他名称或 CAS 号。";
+  else if(target)el.textContent=`找到 ${matches.length} 条 · ${locations.size} 个位置｜${pathText({room,device,layer})}`;
+  else el.textContent=`匹配 ${matches.length} 条记录，分布于 ${locations.size} 个登记位置。选择下方位置或任意结果，直接查看对应层位。`;
+}
+function syncCamera(){
+  $("#yaw").value=yaw;$("#tilt").value=tilt;$("#zoom").value=zoom;
+  $("#yaw-label").textContent=yaw+"°";$("#tilt-label").textContent=tilt+"°";$("#zoom-label").textContent=zoom+"%";
+}
+function drawMap(g){
+  $("#show3d").setAttribute("aria-pressed",String(mode3d));$("#show2d").setAttribute("aria-pressed",String(!mode3d));
+  const has=Boolean(getConfig());
+  $("#scene3d").hidden=!mode3d||!has;$("#view-tools").hidden=!mode3d||!has;
+  if(mode3d&&has){
+    $("#floor").hidden=true;$("#floor").innerHTML="";$("#aisle").hidden=true;
+    $("#plan-caption").textContent="拖动旋转 · 点击柜体 · 手机可横向滑动";
+    draw3d(g);syncCamera();
+  }else{
+    $("#scene3d").innerHTML="";drawFloor(g);
+  }
+}
+function draw3d(g){
+  if(!allowed||!mode3d||!getConfig())return;
+  const a=yaw*Math.PI/180,e=tilt*Math.PI/180,C=Math.cos(a),S=Math.sin(a),T=Math.sin(e),U=Math.cos(e);
+  const W=12,D=424/58.6666667,unit=704/12;
+  // The camera looks from positive rotated depth; project orthographically.
+  const rotate=(x,z,h=0)=>[(x-W/2)*C-(z-D/2)*S,((x-W/2)*S+(z-D/2)*C)*T-h*U,((x-W/2)*S+(z-D/2)*C)*U+h*T];
+  const bounds=[];
+  for(const x of [0,W])for(const z of [0,D])for(const h of [-.2,2.65])bounds.push(rotate(x,z,h));
+  const us=bounds.map(p=>p[0]),vs=bounds.map(p=>p[1]);
+  const u0=(Math.min(...us)+Math.max(...us))/2,v0=(Math.min(...vs)+Math.max(...vs))/2;
+  const base=Math.min(660/(Math.max(...us)-Math.min(...us)),350/(Math.max(...vs)-Math.min(...vs)));
+  const scale=base*zoom/100;
+  const p=v=>{const r=rotate(...v);return [380+(r[0]-u0)*scale,218+(r[1]-v0)*scale,r[2]]};
+  const fmt=x=>Number(x).toFixed(2);
+  const pts=vs=>vs.map(v=>p(v).slice(0,2).map(fmt).join(",")).join(" ");
+  const line=(a,b,stroke="#d9e7e0",width=1)=>`<polyline points="${pts([a,b])}" stroke="${stroke}" stroke-width="${width}" fill="none"/>`;
+  const poly=(vs,fill,stroke="#91aaa1",width=.8,attrs="")=>`<polygon points="${pts(vs)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" ${attrs}/>`;
+  const surfaces=[], pins=[];
+  function face(vs,fill,stroke,width,attrs="",detail=""){
+    const depth=vs.reduce((s,v)=>s+p(v)[2],0)/vs.length;
+    surfaces.push({depth,html:poly(vs,fill,stroke,width,attrs)+detail});
+  }
+  function box(x,z,w,l,h,opts={}){
+    const low=opts.low??0,hi=low+h;
+    const v=[[x,z,low],[x+w,z,low],[x+w,z+l,low],[x,z+l,low],[x,z,hi],[x+w,z,hi],[x+w,z+l,hi],[x,z+l,hi]];
+    const attr=opts.attr||"",edge=opts.edge||"#879f99",sw=opts.width||.9;
+    const faces=[{ids:[4,5,6,7],visible:true,fill:opts.top||"#edf5f2",side:"roof"},
+      {ids:[1,2,6,5],visible:S>0,fill:opts.side||"#91b3af",side:"left"},
+      {ids:[3,0,4,7],visible:S<0,fill:opts.side||"#91b3af",side:"right"},
+      {ids:[2,3,7,6],visible:C>0,fill:opts.front||"#c6dcd4",side:"top"},
+      {ids:[0,1,5,4],visible:C<0,fill:opts.front||"#c6dcd4",side:"bottom"}];
+    for(const f of faces){
+      if(!f.visible)continue;
+      let detail="";
+      if(opts.device&&f.side===opts.frontSide){
+        // Door seams and handles on the room-facing side only.
+        const a=v[f.ids[0]],b=v[f.ids[1]];
+        const at=(t,y)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,low+y*h];
+        if(opts.device.kind==="fridge"){
+          detail+=line(at(.08,.67),at(.92,.67),edge,1);
+          detail+=line(at(.22,.37),at(.22,.56),"#547873",2);
+          detail+=line(at(.22,.76),at(.22,.89),"#547873",2);
+        }else{
+          detail+=line(at(.5,.06),at(.5,.94),edge,1);
+          detail+=line(at(.41,.46),at(.41,.63),"#547873",2);
+          detail+=line(at(.59,.46),at(.59,.63),"#547873",2);
+        }
+        // A shelf band in the room scene points to the selected logical layer.
+        const names=knownLayers(opts.device);
+        const idx=names.indexOf(layer);
+        if(opts.selected&&idx>=0){
+          const upper=.91-idx*.82/names.length,lower=.91-(idx+1)*.82/names.length;
+          detail+=poly([at(.05,lower),at(.95,lower),at(.95,upper),at(.05,upper)],"#bcebd4","#167c66",1.5,'opacity=".72" pointer-events="none"');
+        }
+        detail=`<g pointer-events="none">${detail}</g>`;
+      }
+      face(f.ids.map(i=>v[i]),f.fill,edge,sw,attr,detail);
+    }
+  }
+  // Draw floor and low perimeter, including gaps at the supplied door locations.
+  let floor=poly([[0,0,-.19],[W,0,-.19],[W,D,-.19],[0,D,-.19]],"#a2b9ad","#8da59c");
+  if(S>0)floor+=poly([[W,0,-.19],[W,D,-.19],[W,D,0],[W,0,0]],"#a6beb4");
+  if(S<0)floor+=poly([[0,D,-.19],[0,0,-.19],[0,0,0],[0,D,0]],"#a6beb4");
+  if(C>0)floor+=poly([[W,D,-.19],[0,D,-.19],[0,D,0],[W,D,0]],"#b9cec2");
+  if(C<0)floor+=poly([[0,0,-.19],[W,0,-.19],[W,0,0],[0,0,0]],"#b9cec2");
+  floor+=poly([[0,0,0],[W,0,0],[W,D,0],[0,D,0]],"#fdfefd","#a0b6ae",1.2);
+  for(let x=1;x<W;x++)floor+=line([x,0,0],[x,D,0]);
+  for(let z=1;z<D;z++)floor+=line([0,z,0],[W,z,0]);
+  const wall={top:"#e5eeea",side:"#adbfba",front:"#c6d7cf",edge:"#9ab2a8",low:0};
+  box(0,0,W,.07,.27,wall);box(0,D-.07,W,.07,.27,wall);
+  for(const side of ["left","right"]){
+    let gaps=(getConfig().doors||[]).filter(d=>d.side===side).map(d=>[n((Number(d.y)-48)/unit,0,D,0),n((Number(d.y)+Number(d.h)-48)/unit,0,D,0)]).filter(d=>d[1]>d[0]).sort((a,b)=>a[0]-b[0]);
+    let start=0;
+    for(const [a,b] of [...gaps,[D,D]]){
+      if(a>start)box(side==="left"?0:W-.07,start,.07,a-start,.27,wall);
+      start=Math.max(start,b);
+    }
+  }
+  let i=0;
+  for(const d of g.values()){
+    if(!Array.isArray(d.rect)||d.rect.length!==4)continue;
+    const r=d.rect.map(Number);if(!r.every(Number.isFinite)||r[2]<=0||r[3]<=0)continue;
+    const [rx,rz,rw,rl]=r,x=(rx-48)/unit,z=(rz-48)/unit,w=rw/unit,l=rl/unit;
+    const h=d.kind==="fridge"?2.15:2.35,sel=d.name===device,pd=pending(d),hitCount=q.trim()?d.rows.filter(r=>matching(r,q)).length:0;
+    const clr=sel?{top:"#d7f4e5",front:"#a4d5c2",side:"#6aa998",edge:"#177c69",width:1.5}:pd?{top:"#f2f5f2",front:"#e1e8e3",side:"#a9bcb4",edge:"#9cafaa"}:d.kind==="fridge"?{top:"#f0f8fa",front:"#d3e8ec",side:"#93b9c0",edge:"#80a4aa"}:{top:"#edf6f0",front:"#c9e1d6",side:"#8fb5a6",edge:"#82a99a"};
+    const attr=`class="model-face" data-device="${esc(d.name)}" aria-hidden="true"`;
+    floor+=poly([[x,z,0],[x+w+.10,z,0],[x+w+.10,z+l+.10,0],[x,z+l+.10,0]],"#c4d3ca","none",0,'opacity=".46"');
+    box(x,z,w,l,h,{...clr,attr,device:d,selected:sel,frontSide:frontSide(d)});
+    const pos=p([x+w/2,z+l/2,h+.16]);i++;
+    pins.push({x:pos[0],y:pos[1],name:d.name,num:i,selected:sel,pd,count:countLabel(d),hitCount});
+  }
+  // Separate the numbered labels from the perspective faces; use leader lines on collision.
+  const used=[],pinMarkup=[];
+  for(const t of [...pins].sort((a,b)=>Number(b.selected)-Number(a.selected))){
+    let xx=Math.max(25,Math.min(735,t.x)),yy=Math.max(24,Math.min(390,t.y-12));
+    const offsets=[0,-24,24,-48,48,-72,72];
+    for(const off of offsets){let trial=Math.max(21,Math.min(405,yy+off));if(!used.some(p=>Math.abs(p[0]-xx)<25&&Math.abs(p[1]-trial)<24)){yy=trial;break}}
+    used.push([xx,yy]);
+    pinMarkup.push(`<g class="model-pin" role="button" tabindex="0" data-device="${esc(t.name)}" aria-label="${esc(t.name+"，"+t.count)}" aria-pressed="${t.selected}">
+      <title>${esc(t.name+" · "+t.count)}</title><path d="M${fmt(t.x)} ${fmt(t.y)}L${fmt(xx)} ${fmt(yy)}" fill="none" stroke="${t.selected?"#167c69":"#91aca1"}" stroke-width="1.3"/>
+      <circle cx="${fmt(xx)}" cy="${fmt(yy)}" r="11.5" fill="${t.selected?"#166b63":t.hitCount?"#fae3ac":"#fff"}" stroke="${t.selected?"#166b63":t.hitCount?"#b58a38":"#7fa498"}" stroke-width="1.5"/>
+      <text x="${fmt(xx)}" y="${fmt(yy+4.5)}" text-anchor="middle" font-size="12.5" font-weight="750" fill="${t.selected?"#fff":"#365c53"}" pointer-events="none">${t.num}</text>${t.hitCount?`<circle cx="${fmt(xx+10)}" cy="${fmt(yy-10)}" r="4" fill="#bb8538" stroke="white"/>`:""}</g>`);
+  }
+  const legend=pins.map(t=>`<span style="display:inline-flex;gap:4px;align-items:center;margin:3px 9px 3px 0;color:${t.selected?"#126a5e":"#607a72"}"><b>${t.num}</b> ${esc(t.name)}${t.hitCount?` <strong style="color:#946519">(${t.hitCount})</strong>`:""}</span>`).join("");
+  const el=$("#scene3d");
+  el.innerHTML=`<svg viewBox="0 0 760 438" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${esc(room)}三维储存地图">
+    <text x="380" y="23" text-anchor="middle" fill="#5e8279" font-size="13" letter-spacing="1.8">${esc(room)} / 3D STORAGE</text>${floor}${surfaces.sort((a,b)=>a.depth-b.depth).map(x=>x.html).join("")}${pinMarkup.join("")}
+    <text x="380" y="426" text-anchor="middle" font-size="11" fill="#78968a">相对尺寸示意 · 点击设备查看层位</text></svg><div class="small" style="padding:0 12px 10px">${legend}</div>`;
+}
+function knownLayers(d){
+  return [...(d?.layers?.keys()||[])].filter(k=>k&&k!==noLayer).sort((a,b)=>layerNum(a)-layerNum(b)||a.localeCompare(b,"zh-CN"));
+}
+function drawShelf(d){
+  const box=$("#focus-path"),stage=$("#shelf-stage"),model=$("#shelf-model");
+  if(!d){box.hidden=true;stage.hidden=true;box.textContent="";model.innerHTML="";return}
+  box.hidden=false;
+  const p={room,device,layer:layer||"全部层位"},r=target&&target.index!==null?records[target.index]:null;
+  const msg=layer===noLayer?"该记录未填写具体层位，请核对实物后补充。":target?(target.index===null?`该位置有 ${target.amount} 条搜索匹配记录。`:"已定位到选中试剂的登记位置。"):layer?"已选择柜体中的登记层位。":"选择层位可进一步查看。";
+  box.innerHTML=`<span class="small muted">${target?"当前搜索定位":"当前查看位置"}</span><strong>${esc(pathText(p))}</strong>${r?`<div class="target-name">${esc(r.name||"未填写名称")}${r.cas?" · CAS "+esc(r.cas):""}</div>`:""}<div class="focus-note">${esc(msg)}${!d.rect?" · 柜体平面坐标尚未配置":""}</div>`;
+  const names=knownLayers(d);
+  if(!names.length){stage.hidden=true;model.innerHTML="";return}
+  stage.hidden=false;
+  // Cutaway cabinet: every compartment is tied to its recorded shelf key.
+  // Equal heights are illustrative and are not claims about measurements.
+  const N=names.length,H=Math.max(228,N*39),step=H/N,x=60,y=40,w=220,dx=26,dy=-16;
+  const height=H+78;
+  const parts=names.map((key,i)=>{
+    const yy=y+i*step,selected=key===layer,qty=d.layers.get(key)?.length||0;
+    const label=key.length>18?key.slice(0,17)+"…":key;
+    return `<g class="shelf-hit" role="button" tabindex="0" data-layer="${esc(key)}" aria-label="${esc(key+"，"+qty+"条记录")}" aria-pressed="${selected}">
+      <title>${esc(key+" · "+qty+"条记录")}</title>
+      <rect class="hit-frame" x="${x+8}" y="${yy+1}" width="${w-16}" height="${step-2}" rx="2" fill="${selected?"#d1efdc":"#f7faf7"}" stroke="${selected?"#167c69":"#d7e4dd"}"/>
+      <polygon points="${x+9},${yy+step-6} ${x+w-9},${yy+step-6} ${x+w-9+dx-7},${yy+step-6+dy} ${x+9+dx-7},${yy+step-6+dy}" fill="${selected?"#8fc9a9":"#d8e6dd"}" stroke="${selected?"#3b9878":"#afc6b8"}" stroke-width=".7"/>
+      <path d="M${x+10} ${yy+step-4}H${x+w-10}" stroke="${selected?"#1c8d71":"#b5cbbf"}" stroke-width="2.4"/>
+      <text x="${x+20}" y="${yy+Math.max(15,step*.42)}" font-size="14" font-weight="${selected?"800":"650"}" fill="${selected?"#116b56":"#4e6b61"}">${esc(label)}</text>
+      <text x="${x+w-17}" y="${yy+Math.max(15,step*.42)}" text-anchor="end" font-size="12.5" fill="${selected?"#116b56":"#688078"}">${qty} 条</text>
+      ${selected?`<path d="M${x+w+dx+4} ${yy+step/2}h18" stroke="#177d65" stroke-width="1.6"/><circle cx="${x+w+dx+25}" cy="${yy+step/2}" r="4" fill="#177d65"/>`:""}
+    </g>`;
+  }).join("");
+  model.innerHTML=`<svg viewBox="0 0 365 ${height}" role="group" aria-label="${esc(d.name)}内部层位示意图" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="${x},${y} ${x+dx},${y+dy} ${x+w+dx},${y+dy} ${x+w},${y}" fill="#e7f1eb" stroke="#9bb7a9"/>
+    <polygon points="${x+w},${y} ${x+w+dx},${y+dy} ${x+w+dx},${y+H+dy} ${x+w},${y+H}" fill="#b3cfc0" stroke="#8caea1"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${H}" fill="#d3e6da" stroke="#83ad9d" stroke-width="2" rx="3"/>
+    ${parts}<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="none" stroke="#769f8f" stroke-width="3" pointer-events="none"/>
+    <path d="M${x+15} ${y+H}v7 M${x+w-15} ${y+H}v7" stroke="#75988a" stroke-width="5"/>
+    <text x="182" y="${height-12}" text-anchor="middle" font-size="12" fill="#52746a">${esc(d.name)} · ${names.length} 个已登记或预设层位</text></svg>`;
+}
+
 function draw(){
   if(!allowed)return;
   const g=groups.get(room)||new Map(), d=g.get(device);
@@ -174,41 +594,58 @@ function draw(){
   $("#devices-count").textContent=[...groups.values()].reduce((n,g)=>n+g.size,0);
   $("#rooms-count").textContent=[...groups.keys()].filter(r=>r!==unassigned).length;
   $("#rooms").innerHTML=[...groups].map(([k,v])=>`<button class="room ${k===room?"active":""}" data-room="${esc(k)}" aria-pressed="${k===room}">${esc(k)} <small>${roomTotal(v)} 条</small></button>`).join("");
-  $("#plan-title").textContent=room||"尚无房间";drawFloor(g);
+  $("#plan-title").textContent=room||"尚无房间";drawMap(g);
   $("#devices").innerHTML=[...g.values()].map(v=>`<button class="device ${v.kind==="fridge"?"fridge":""} ${pending(v)?"pending":""} ${v.name===device?"active":""}" data-device="${esc(v.name)}" style="${pos(v)}" aria-pressed="${v.name===device}">
     <span class="device-top"><span class="device-icon" aria-hidden="true">${v.kind==="fridge"?"▥":"▤"}</span><b>${esc(v.name)}</b></span><span class="device-count">${esc(countLabel(v))}${v.layers.size?` · ${v.layers.size} 个层位`:""}${layouts.find(a=>a.room===room&&a.floorPlan)&&!v.rect?" · 平面位置待补":""}</span></button>`).join("")||'<p class="muted">暂无设备</p>';
   $("#selected-title").textContent=device?`${room} / ${device}`:"请选择设备";
   const layers=d?[...d.layers].sort(([a],[b])=>layerNum(a)-layerNum(b)||a.localeCompare(b,"zh-CN")):[];
   $("#layers").innerHTML=d&&!pending(d)?[["",d.rows],...layers].map(([k,v])=>`<button class="layer ${k===layer?"active":""}" data-layer="${esc(k)}" aria-pressed="${k===layer}"><span>${esc(k||"全部层位")}${k&&v.length===0?'<small class="sub">暂无登记</small>':""}</span><b>${v.length}</b></button>`).join(""):(d&&pending(d)?'<p class="muted small" style="grid-column:1/-1">尚未盘点，层数及试剂库存等待补充。</p>':"");
-  drawResults();
+  drawShelf(d);drawSearchStatus();drawGroups();drawResults();
+  $(".workspace").classList.toggle("browse-mode",!q.trim());
+  $(".right-stack").classList.toggle("target-first",Boolean(target));
+  $("#copy-path").hidden=!d;
+  $("#clear").disabled=!q.trim();
 }
 function drawResults(){
   if(!allowed)return;
-  const data=visible().slice().sort((a,b)=>text(a.name).localeCompare(text(b.name),"zh-CN")||a._i-b._i);
+  const normalized=v=>lower(v).replace(/\s+/g,"");
+  const score=r=>!q.trim()?0:normalized(r.cas)===normalized(q)?0:normalized(r.name)===normalized(q)?1:normalized(r.name).startsWith(normalized(q))?2:3;
+  const data=visible().filter(r=>!q.trim()||!groupKey||pathKey(r._path)===groupKey).slice().sort((a,b)=>score(a)-score(b)||text(a.name).localeCompare(text(b.name),"zh-CN")||a._i-b._i);
   let pages=Math.max(1,Math.ceil(data.length/perPage));page=Math.max(0,Math.min(page,pages-1));
-  $("#result-title").textContent=q.trim()?"全库搜索结果":(layer||device||"试剂清单");
-  $("#result-sub").textContent=q.trim()?"点击结果中的位置，定位至对应柜体和层位。":`${room} / ${device||"请选择设备"}${layer?" / "+layer:""}`;
+  $("#result-title").textContent=q.trim()?"搜索结果":(layer||device||"试剂清单");
+  $("#result-sub").textContent=q.trim()?(groupKey?"已筛选此位置 · 可切回全部位置":"点击任意一条试剂，即可查看具体层位。"):`${room} / ${device||"请选择设备"}${layer?" / "+layer:""}`;
   const selected=groups.get(room)?.get(device), waiting=!q.trim()&&selected&&pending(selected);
   $("#result-count").textContent=waiting?"待盘点":`${data.length} 条`;
   $("#results").innerHTML=data.slice(page*perPage,(page+1)*perPage).map(r=>{
     const spec=[field(r,"purity","grade"),field(r,"package_spec","packaging_spec","spec"),field(r,"brand")].filter(Boolean).join(" · ");
     const meta=[r.cas?"CAS "+r.cas:"CAS 待填写",spec,field(r,"reagent_category","category")].filter(Boolean).join(" · ");
-    return `<article class="item"><div><div class="item-title">${esc(r.name||"未填写名称")}</div><div class="item-meta">${esc(meta)}</div><button class="location-button" data-locate="${r._i}">${esc(r.storage_location||"待补位置")}</button></div><div class="qty">${esc(r.quantity??"待盘点")} ${esc(r.unit||"")}<small>登记库存</small></div></article>`;
+    const hit=target&&(target.index===r._i||(target.index===null&&target.key===pathKey(r._path)));
+    const missing=r._path.layer===noLayer||r._path.room===unassigned||r._path.device===unknownDevice;
+    return `<button type="button" class="item result-row ${hit?"is-target":""}" data-locate="${r._i}" aria-pressed="${Boolean(hit)}" aria-label="${esc("定位 "+(r.name||"试剂")+" "+pathText(r._path))}"><div>${hit?'<span class="locate-pill">当前定位结果</span>':""}<div class="item-title">${esc(r.name||"未填写名称")}</div><div class="item-meta">${esc(meta)}</div>
+    <span class="item-path ${missing?"path-warning":""}">${esc(pathText(r._path))}</span>
+    <span class="go-locate">${hit?"已定位":r._path.layer===noLayer?"查看已知位置":"查看具体层位"} ↗</span></div><div class="qty">${esc(r.quantity??"待盘点")} ${esc(r.unit||"")}<small>登记库存</small></div></button>`;
   }).join("")||(waiting?'<div class="empty"><strong>此设备尚未盘点</strong><p>后续导入该设备的试剂清单后，将自动显示库存。</p></div>':'<div class="empty">暂无匹配的库存记录。</div>');
   $("#page-label").textContent=`第 ${page+1} / ${pages} 页`;
   $("#prev").disabled=page===0;$("#next").disabled=page>=pages-1;
 }
-function clearQuery(){q="";$("#search").value="";page=0}
+function clearQuery(){q="";groupKey="";target=null;$("#search").value="";page=0}
 function setRoom(r){if(!groups.has(r))return;room=r;device=groups.get(r).keys().next().value||"";layer="";clearQuery();draw()}
-function locate(i){let r=records[i];if(!r)return;const p=parsePath(r.storage_location);room=p.room;device=p.device;layer=p.layer;clearQuery();draw();$("#map-panel").scrollIntoView({block:"start",behavior:"smooth"})}
+function locate(i){
+  const r=records[i];if(!r)return;
+  selectTarget({...r,_i:i,_path:parsePath(r.storage_location)});
+  draw();
+  if(window.innerWidth<=900)scrollToPanel("focus-panel");
+}
 function hideData(msg){
-  allowed=false;records=[];groups=new Map();layouts=[];$("#floor").innerHTML="";$("#results").innerHTML="";$("#workspace-root").hidden=true;$("#status").hidden=false;
+  readEpoch++;allowed=false;records=[];groups=new Map();layouts=[];target=null;q="";groupKey="";$("#toast").hidden=true;$("#toast").textContent="";
+  for(const id of ["floor","scene3d","results","rooms","devices","layers","shelf-model","focus-path","search-status","selected-title","result-title","result-sub","result-count","plan-title","count","rooms-count","devices-count","page-label","plan-caption","location-groups"])$("#"+id).textContent="";
+  $("#search").value="";$("#workspace-root").hidden=true;$("#status").hidden=false;
   $("#status").innerHTML=`<div class="error">${esc(msg)}<p style="margin-top:12px"><a class="btn" href="./index.html">返回原台账登录</a></p></div>`;
 }
 async function readLive(){
-  if(loading)return;loading=true;
+  if(loading)return;loading=true;const epoch=++readEpoch;
   $("#workspace-root").hidden=true;$("#status").hidden=false;$("#status").textContent="正在检查成员权限并读取库存…";
-  allowed=false;records=[];groups=new Map();
+  allowed=false;records=[];groups=new Map();target=null;
   try{
     if(!sb){
       const cfg=window.LAB_CONFIG||{};
@@ -237,33 +674,91 @@ async function readLive(){
     if(end.error||end.data?.user?.id!==u.data.user.id)throw Error("登录状态已改变");
     let check=await sb.from("members").select("active").eq("id",u.data.user.id).maybeSingle();
     if(check.error||check.data?.active!==true)throw Error("成员权限已失效");
-    layouts=loaded;records=all;allowed=true;rebuild();$("#status").hidden=true;$("#workspace-root").hidden=false;draw();
+    if(epoch!==readEpoch)return;
+    layouts=loaded;records=all;allowed=true;rebuild();groupKey="";inferTarget();$("#status").hidden=true;$("#workspace-root").hidden=false;draw();
     $("#mode").textContent="实时库存 · 已验证成员";
-  }catch(e){hideData("无法打开地图："+(e?.message||"未知错误"))}
+  }catch(e){if(epoch===readEpoch)hideData("无法打开地图："+(e?.message||"未知错误"))}
   finally{loading=false}
 }
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button,[data-device]");if(!b)return;
-  if(b.id==="refresh"){if(demo){records=window.LOCAL_PREVIEW_RECORDS;rebuild();draw()}else readLive();return}
+  const b=e.target.closest("button,[data-device],[data-layer]");if(!b)return;
+  if(suppressClick&&b.closest("#scene3d")){e.preventDefault();return;}
+  if(b.id==="refresh"){if(demo){records=window.LOCAL_PREVIEW_RECORDS;rebuild();inferTarget();draw()}else readLive();return}
   if(!allowed)return;
-  if(b.hasAttribute("data-room")){setRoom(b.dataset.room);return}
-  if(b.hasAttribute("data-device")){device=b.dataset.device;layer="";clearQuery();draw();return}
-  if(b.hasAttribute("data-layer")){layer=b.dataset.layer;clearQuery();draw();return}
+  if(b.id==="show3d"||b.id==="show2d"){mode3d=b.id==="show3d";drawMap(groups.get(room)||new Map());return}
+  if(b.id==="search-go"){activateSearch();return}
+  if(b.id==="copy-path"){copyPath();return}
+  if(b.id.startsWith("jump-")){scrollToPanel({"jump-map":"map-panel","jump-focus":"focus-panel","jump-results":"result-panel"}[b.id]);return}
+  if(b.hasAttribute("data-group")){chooseGroup(Number(b.dataset.group));return}
+  if(["reset-camera","turn-left","turn-right","zoom-in","zoom-out","top-view"].includes(b.id)){
+    if(b.id==="reset-camera")cameraFor(groups.get(room)?.get(device));
+    if(b.id==="turn-left")yaw=wrapAngle(yaw-30);
+    if(b.id==="turn-right")yaw=wrapAngle(yaw+30);
+    if(b.id==="zoom-in")zoom=Math.min(145,zoom+10);
+    if(b.id==="zoom-out")zoom=Math.max(75,zoom-10);
+    if(b.id==="top-view")tilt=82;
+    draw3d(groups.get(room)||new Map());syncCamera();return
+  }
+  if(b.hasAttribute("data-room")){browseChoice("room",b.dataset.room);return}
+  if(b.hasAttribute("data-device")){browseChoice("device",b.dataset.device);return}
+  if(b.hasAttribute("data-layer")){browseChoice("layer",b.dataset.layer);return}
   if(b.hasAttribute("data-locate")){locate(Number(b.dataset.locate));return}
   if(b.id==="prev"){page--;drawResults();return}
   if(b.id==="next"){page++;drawResults();return}
-  if(b.id==="clear"){clearQuery();drawResults()}
+  if(b.id==="clear"){clearQuery();draw()}
 });
+
 document.addEventListener("keydown",e=>{
-  const g=e.target.closest?.("svg [data-device]");
-  if(!g||!allowed||!(e.key==="Enter"||e.key===" "))return;
-  e.preventDefault();const name=g.dataset.device;device=name;layer="";clearQuery();draw();
-  [...$("#floor").querySelectorAll("[data-device]")].find(x=>x.dataset.device===name)?.focus();
+  const el=e.target.closest?.("svg [data-device],svg [data-layer]");
+  if(!el||!allowed||!(e.key==="Enter"||e.key===" "))return;
+  e.preventDefault();
+  const kind=el.hasAttribute("data-device")?"device":"layer",value=el.dataset[kind],parent=el.closest("#floor,#scene3d,#shelf-stage");
+  browseChoice(kind,value);
+  if(parent)[...parent.querySelectorAll(`[data-${kind}][tabindex]`)].find(x=>x.dataset[kind]===value)?.focus();
 });
-$("#search").addEventListener("input",e=>{if(allowed){q=e.target.value;page=0;drawResults()}});
+$("#search").addEventListener("input",e=>{if(allowed)setSearch(e.target.value)});
+document.addEventListener("keydown",e=>{
+  if(!allowed)return;
+  const field=e.target.closest?.("input,textarea,select,[contenteditable]");
+  if(e.key==="/"&&!field&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();$("#search").focus();return}
+  if(e.target===$("#search")&&e.key==="Enter"&&!e.isComposing){e.preventDefault();activateSearch()}
+  if(e.target===$("#search")&&e.key==="Escape"){e.preventDefault();clearQuery();draw()}
+});
+for(const id of ["yaw","tilt","zoom"])$("#"+id).addEventListener("input",e=>{
+  if(!allowed||!mode3d)return;const value=Number(e.target.value);
+  if(id==="yaw")yaw=value;else if(id==="tilt")tilt=value;else zoom=value;
+  syncCamera();draw3d(groups.get(room)||new Map());
+});
+const scene=$("#scene3d");
+function wrapAngle(x){return ((x+180)%360+360)%360-180}
+scene.addEventListener("pointerdown",e=>{
+  if(!allowed||!mode3d||e.button!==0)return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,tilt,moved:false};
+});
+scene.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&(e.pointerType==="touch"?(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)):Math.hypot(dx,dy)<5))return;
+  if(!drag.moved){drag.moved=true;scene.setPointerCapture(e.pointerId);scene.classList.add("dragging")}
+  yaw=Math.round(wrapAngle(drag.yaw+dx*.58));tilt=e.pointerType==="touch"?drag.tilt:Math.round(Math.max(24,Math.min(82,drag.tilt-dy*.25)));
+  syncCamera();draw3d(groups.get(room)||new Map());
+});
+function endDrag(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.moved){suppressClick=true;setTimeout(()=>{suppressClick=false},120)}
+  drag=null;scene.classList.remove("dragging");
+}
+scene.addEventListener("pointerup",endDrag);scene.addEventListener("pointercancel",endDrag);scene.addEventListener("lostpointercapture",endDrag);
+scene.addEventListener("pointerleave",e=>{if(drag&&!drag.moved)endDrag(e)});
+scene.addEventListener("wheel",e=>{
+  // Ctrl+wheel zoom avoids stealing normal page scrolling.
+  if(!allowed||!mode3d||!e.ctrlKey)return;e.preventDefault();
+  zoom=Math.max(75,Math.min(145,zoom+(e.deltaY<0?5:-5)));
+  syncCamera();draw3d(groups.get(room)||new Map());
+},{passive:false});
 if(demo){
   $("#back").hidden=true;$("#mode").textContent="本地预览 · 不连接数据库";
-  $("#notice").textContent="本地预览：使用已有的库存清单，平面图按草图绘制；实际库存以现场和正式台账为准。旧位置别名仅用于地图导航，原数据不被修改。此文件不得上传到公开仓库。";
+  $("#notice").textContent="本地预览：使用此前整理的两份清单，含尚待导入的冰箱记录。三维外形及层位间距为示意；具体登记位置来自清单。仅供本地核对，不可上传公开 GitHub。";
   records=window.LOCAL_PREVIEW_RECORDS;allowed=true;rebuild();$("#status").hidden=true;$("#workspace-root").hidden=false;draw();
 }else{
   readLive();
