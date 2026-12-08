@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lab Ledger V3.3.1 · 找试剂</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lab Ledger V3.4 · 微缩实验室</title><style>
 :root{color-scheme:light;--ink:#153845;--teal:#166b63;--soft:#e2f0ed;--muted:#667e84;--line:#d7e3df;--paper:#f3f7f5;--white:#fff;--amber:#fff4df}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
 button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #348f84}
@@ -183,10 +183,28 @@ kbd{font-family:inherit;border:1px solid #d4e1d9;background:white;border-radius:
  .focus-path strong{font-size:17px}
  .camera-quick button{min-height:38px;padding:6px 7px}
 }
+
+/* V3.4 architectural miniature. */
+.scene3d{background:#d5ece8;border:1px solid #b9dcd5;border-radius:13px}
+.scene3d svg{width:100%;max-height:475px;display:block}
+.scene3d .model-face:hover{filter:brightness(1.07);stroke:#1b8e80;stroke-width:1.4}
+.scene3d .mini-pin:focus rect{stroke:#bd8a25;stroke-width:2.5}
+.mini-pin:hover rect{stroke:#147b71;stroke-width:1.6}
+.mini-legend{display:flex;gap:6px;flex-wrap:wrap;padding:9px 10px 10px;background:#eef7f3;border-top:1px solid #c8e3da}
+.mini-key{min-height:33px;padding:6px 10px;border:1px solid #cbdfd7;border-radius:8px;display:inline-flex;gap:6px;align-items:center;background:#fff;font-size:12px;color:#315f59;font-weight:650}
+.mini-key[aria-pressed="true"]{background:#e0f1e9;border-color:#77b6a5;color:#176b5d}
+.mini-key:hover{border-color:#77b6a5}
+.mini-key b{font-size:11px;color:#976c2a}
+.mini-dot{width:7px;height:7px;background:#69aea6;border-radius:50%}
+.mini-dot.pending-dot{background:#b6c7c3}
+.mini-key[aria-pressed="true"] .mini-dot{background:#188b78}
+@media(max-width:900px){.scene3d svg{max-height:410px}}
+@media(max-width:490px){.mini-key{flex:1 0 calc(33.33% - 6px);min-height:39px;justify-content:center;padding:5px 6px;font-size:12px}.mini-legend{padding:8px;gap:5px}.scene3d svg{max-height:none}}
+
 </style></head><body>
-<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark">⌬</div><div><div class="eyebrow">LAB LEDGER / V3.3.1</div><strong>实验室试剂云台账</strong></div></div><div class="actions"><span class="small" id="mode">存放位置管理</span><a id="back" href="./index.html">← 返回台账</a><button id="refresh">↻ 刷新库存</button></div></div></header>
+<header class="top"><div class="top-inner"><div class="brand"><div class="brand-mark">⌬</div><div><div class="eyebrow">LAB LEDGER / V3.4</div><strong>实验室试剂云台账</strong></div></div><div class="actions"><span class="small" id="mode">存放位置管理</span><a id="back" href="./index.html">← 返回台账</a><button id="refresh">↻ 刷新库存</button></div></div></header>
 <main><div class="intro"><div><div class="kicker">STORAGE DIRECTORY</div><h1>找试剂</h1><p class="muted">输入名称或 CAS 号，直接找到房间、柜体和具体层位。</p></div></div>
-<div class="notice" id="notice">三维模型沿用已登记的平面图，柜体高度、外观和层间距均为示意。试剂层位取自库存字段，未登记的信息不推测。</div>
+<div class="notice" id="notice">微缩模型沿用已登记的平面图。玻璃墙、设备外观及材质为示意；试剂层位来自库存记录，未登记信息不推测。</div>
 <div id="status" role="status">正在读取库存…</div>
 <div id="workspace-root" hidden>
 <section class="stats"><div class="stat"><span class="small muted">已登记房间</span><b id="rooms-count">—</b></div><div class="stat"><span class="small muted">地图柜体节点</span><b id="devices-count">—</b></div><div class="stat"><span class="small muted">在库记录数</span><b id="count">—</b></div></section>
@@ -207,7 +225,7 @@ kbd{font-family:inherit;border:1px solid #d4e1d9;background:white;border-radius:
 <div class="right-stack"><div class="panel" id="result-panel"><div class="panel-head"><div class="results-head"><h2 id="result-title">试剂清单</h2><span class="small muted" id="result-count">—</span></div><p class="muted small" id="result-sub"></p></div><div id="location-groups" class="location-groups" hidden></div><div id="results" class="result-list"></div><div class="pages"><button class="btn" id="prev">上一页</button><span id="page-label" class="small muted">—</span><button class="btn" id="next">下一页</button></div></div>
 <section id="focus-panel" class="panel focus-panel"><div class="panel-head"><div class="focus-head"><h2>具体存放位置</h2><button class="btn" id="copy-path" type="button" hidden>复制位置</button></div><p id="selected-title" class="small muted">请选择设备</p></div><div class="panel-body">
 <div id="focus-path" class="focus-path" aria-live="polite" hidden></div><div id="shelf-stage" class="shelf-stage" hidden><div id="shelf-model"></div><div class="shelf-caption">点击层位查看清单 · 柜体和层间距为示意</div></div>
-<p class="small muted">按登记层号定位，不推测层内瓶位。</p><div class="layers" id="layers"></div></div></section></div></div></div><div class="footer"><span>LAB LEDGER · 存放地图 V3.3.1</span><span>库存变更仍在原台账操作 · 地图不直接写入数据库</span></div><div id="toast" class="toast" role="status" hidden></div></main>
+<p class="small muted">按登记层号定位，不推测层内瓶位。</p><div class="layers" id="layers"></div></div></section></div></div></div><div class="footer"><span>LAB LEDGER · 存放地图 V3.4</span><span>库存变更仍在原台账操作 · 地图不直接写入数据库</span></div><div id="toast" class="toast" role="status" hidden></div></main>
 <script src="./config.js"></script><script type="module">
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -439,115 +457,228 @@ function drawMap(g){
     $("#scene3d").innerHTML="";drawFloor(g);
   }
 }
+
 function draw3d(g){
   if(!allowed||!mode3d||!getConfig())return;
-  const a=yaw*Math.PI/180,e=tilt*Math.PI/180,C=Math.cos(a),S=Math.sin(a),T=Math.sin(e),U=Math.cos(e);
-  const W=12,D=424/58.6666667,unit=704/12;
-  // The camera looks from positive rotated depth; project orthographically.
-  const rotate=(x,z,h=0)=>[(x-W/2)*C-(z-D/2)*S,((x-W/2)*S+(z-D/2)*C)*T-h*U,((x-W/2)*S+(z-D/2)*C)*U+h*T];
+  const config=getConfig(),a=yaw*Math.PI/180,e=tilt*Math.PI/180,C=Math.cos(a),S=Math.sin(a),T=Math.sin(e),U=Math.cos(e);
+  const W=12,D=424/58.6666667,unit=704/12,wallH=3.02;
+  const R=(x,z,h=0)=>[(x-W/2)*C-(z-D/2)*S,((x-W/2)*S+(z-D/2)*C)*T-h*U,((x-W/2)*S+(z-D/2)*C)*U+h*T];
   const bounds=[];
-  for(const x of [0,W])for(const z of [0,D])for(const h of [-.2,2.65])bounds.push(rotate(x,z,h));
+  for(const x of [-.18,W+.18])for(const z of [-.18,D+.18])for(const h of [-.32,wallH+.1])bounds.push(R(x,z,h));
   const us=bounds.map(p=>p[0]),vs=bounds.map(p=>p[1]);
   const u0=(Math.min(...us)+Math.max(...us))/2,v0=(Math.min(...vs)+Math.max(...vs))/2;
-  const base=Math.min(660/(Math.max(...us)-Math.min(...us)),350/(Math.max(...vs)-Math.min(...vs)));
-  const scale=base*zoom/100;
-  const p=v=>{const r=rotate(...v);return [380+(r[0]-u0)*scale,218+(r[1]-v0)*scale,r[2]]};
+  const scale=Math.min(682/(Math.max(...us)-Math.min(...us)),417/(Math.max(...vs)-Math.min(...vs)))*zoom/100;
+  const P=v=>{const t=R(...v);return [380+(t[0]-u0)*scale,251+(t[1]-v0)*scale,t[2]]};
   const fmt=x=>Number(x).toFixed(2);
-  const pts=vs=>vs.map(v=>p(v).slice(0,2).map(fmt).join(",")).join(" ");
-  const line=(a,b,stroke="#d9e7e0",width=1)=>`<polyline points="${pts([a,b])}" stroke="${stroke}" stroke-width="${width}" fill="none"/>`;
-  const poly=(vs,fill,stroke="#91aaa1",width=.8,attrs="")=>`<polygon points="${pts(vs)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" ${attrs}/>`;
-  const surfaces=[], pins=[];
-  function face(vs,fill,stroke,width,attrs="",detail=""){
-    const depth=vs.reduce((s,v)=>s+p(v)[2],0)/vs.length;
-    surfaces.push({depth,html:poly(vs,fill,stroke,width,attrs)+detail});
+  const points=vs=>vs.map(v=>P(v).slice(0,2).map(fmt).join(",")).join(" ");
+  const poly=(vs,fill,stroke="none",sw=0,attr="")=>`<polygon points="${points(vs)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" ${attr}/>`;
+  const line=(vs,stroke="#95b6b3",sw=1,attr="")=>`<polyline points="${points(vs)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${attr}/>`;
+  const defs=`<defs>
+    <linearGradient id="mini-bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e6f4f1"/><stop offset=".60" stop-color="#cde9e5"/><stop offset="1" stop-color="#b8dcd8"/></linearGradient>
+    <linearGradient id="mini-floor" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#e6efeb"/></linearGradient>
+    <linearGradient id="mini-wall" x1="0" x2=".25" y1="0" y2="1"><stop stop-color="#edfafa" stop-opacity=".83"/><stop offset=".52" stop-color="#b9e2e0" stop-opacity=".65"/><stop offset="1" stop-color="#95c8c8" stop-opacity=".80"/></linearGradient>
+    <linearGradient id="mini-front" x1="0" x2=".92" y1="0" y2=".85"><stop stop-color="#ffffff"/><stop offset=".47" stop-color="#f7faf7"/><stop offset="1" stop-color="#dfe8e4"/></linearGradient>
+    <linearGradient id="mini-side" x1="0" x2="1" y1="0" y2=".55"><stop stop-color="#dce8e5"/><stop offset="1" stop-color="#a6c2c0"/></linearGradient>
+    <linearGradient id="mini-top" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e3eeea"/></linearGradient>
+    <linearGradient id="mini-selected" x1="0" x2="1" y1="0" y2=".9"><stop stop-color="#f7fffc"/><stop offset=".55" stop-color="#d9f0e6"/><stop offset="1" stop-color="#a6d4c4"/></linearGradient>
+    <linearGradient id="mini-select-side" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#aedbcc"/><stop offset="1" stop-color="#72aaa4"/></linearGradient>
+    <linearGradient id="mini-glass" x1="0" x2="1" y1="0" y2=".85"><stop stop-color="#d1f3ee"/><stop offset=".43" stop-color="#9bc6c5"/><stop offset="1" stop-color="#688f94"/></linearGradient>
+    <linearGradient id="mini-dark" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#436b73"/><stop offset="1" stop-color="#22464e"/></linearGradient>
+    <filter id="mini-drop" x="-35%" y="-60%" width="170%" height="240%"><feGaussianBlur stdDeviation="11"/></filter>
+    <filter id="mini-ao" x="-45%" y="-55%" width="190%" height="210%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    <filter id="mini-pin-shadow" x="-30%" y="-40%" width="160%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#214c52" flood-opacity=".20"/></filter>
+    <pattern id="mini-stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="10" height="10" fill="#e7c75f"/><rect width="4" height="10" fill="#38555a"/></pattern>
+    <clipPath id="mini-viewport"><rect x="0" y="0" width="760" height="510" rx="13"/></clipPath>
+  </defs>`;
+  const faces=[],pins=[];
+  function face(v,markup,priority=0){
+    const depth=v.reduce((n,x)=>n+P(x)[2],0)/v.length;
+    faces.push({depth:depth+priority,html:markup});
   }
-  function box(x,z,w,l,h,opts={}){
-    const low=opts.low??0,hi=low+h;
-    const v=[[x,z,low],[x+w,z,low],[x+w,z+l,low],[x,z+l,low],[x,z,hi],[x+w,z,hi],[x+w,z+l,hi],[x,z+l,hi]];
-    const attr=opts.attr||"",edge=opts.edge||"#879f99",sw=opts.width||.9;
-    const faces=[{ids:[4,5,6,7],visible:true,fill:opts.top||"#edf5f2",side:"roof"},
-      {ids:[1,2,6,5],visible:S>0,fill:opts.side||"#91b3af",side:"left"},
-      {ids:[3,0,4,7],visible:S<0,fill:opts.side||"#91b3af",side:"right"},
-      {ids:[2,3,7,6],visible:C>0,fill:opts.front||"#c6dcd4",side:"top"},
-      {ids:[0,1,5,4],visible:C<0,fill:opts.front||"#c6dcd4",side:"bottom"}];
-    for(const f of faces){
-      if(!f.visible)continue;
-      let detail="";
-      if(opts.device&&f.side===opts.frontSide){
-        // Door seams and handles on the room-facing side only.
-        const a=v[f.ids[0]],b=v[f.ids[1]];
-        const at=(t,y)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,low+y*h];
-        if(opts.device.kind==="fridge"){
-          detail+=line(at(.08,.67),at(.92,.67),edge,1);
-          detail+=line(at(.22,.37),at(.22,.56),"#547873",2);
-          detail+=line(at(.22,.76),at(.22,.89),"#547873",2);
-        }else{
-          detail+=line(at(.5,.06),at(.5,.94),edge,1);
-          detail+=line(at(.41,.46),at(.41,.63),"#547873",2);
-          detail+=line(at(.59,.46),at(.59,.63),"#547873",2);
+  // Plinth and cast shadow: the model sits on a continuous, slightly raised base.
+  let floor=poly([[-.12,-.12,-.29],[W+.12,-.12,-.29],[W+.12,D+.12,-.29],[-.12,D+.12,-.29]],"#426e70","none",0,'transform="translate(9 13)" opacity=".25" filter="url(#mini-drop)"');
+  const base=[[-.12,-.12],[W+.12,-.12],[W+.12,D+.12],[-.12,D+.12]];
+  const edgeVisible=[C<0,S>0,C>0,S<0];
+  for(let i=0;i<4;i++){
+    if(!edgeVisible[i])continue;
+    let [x,z]=base[i],[xx,zz]=base[(i+1)%4];
+    floor+=poly([[x,z,-.29],[xx,zz,-.29],[xx,zz,0],[x,z,0]],i%2?"#9ab9b7":"#c6d8d3","#8bafad",.65);
+    floor+=line([[x,z,-.23],[xx,zz,-.23]],"#ecf4f0",.8);
+  }
+  floor+=poly(base.map(([x,z])=>[x,z,0]),"url(#mini-floor)","#a5c0ba",.9);
+  // Subtle large-format floor tiles, not a technical wireframe.
+  for(let x=1.5;x<W;x+=1.5)floor+=line([[x,0,.004],[x,D,.004]],"#cbdcd6",.65,'opacity=".64"');
+  for(let z=1.45;z<D;z+=1.45)floor+=line([[0,z,.004],[W,z,.004]],"#cbdcd6",.65,'opacity=".64"');
+  const wallSpecs=[
+    {side:"top",len:W,back:C>=0,at:(t,h)=>[t,0,h]},
+    {side:"left",len:D,back:S>=0,at:(t,h)=>[0,t,h]},
+    {side:"bottom",len:W,back:C<0,at:(t,h)=>[t,D,h]},
+    {side:"right",len:D,back:S<0,at:(t,h)=>[W,t,h]}
+  ];
+  let walls="",frontEdges="",thresholds="";
+  for(const wall of wallSpecs){
+    const A=wall.at,L=wall.len;
+    const gaps=(config.doors||[]).filter(d=>d.side===wall.side).map(d=>{
+      const start=n((Number(d.y)-48)/unit,0,L,0),end=n((Number(d.y)+Number(d.h)-48)/unit,0,L,0);return [start,end];
+    }).filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]);
+    const segments=[];let start=0;
+    for(const [l,r] of [...gaps,[L,L]]){if(l>start)segments.push([start,l]);start=Math.max(start,r)}
+    if(wall.back){
+      // Camera-facing walls are cut away, leaving only the far translucent walls.
+      for(const [l,r] of segments){
+        if(r-l<.01)continue;
+        walls+=poly([A(l,0),A(r,0),A(r,wallH),A(l,wallH)],"url(#mini-wall)","#79a8a9",.9);
+        walls+=poly([A(l,0),A(r,0),A(r,.13),A(l,.13)],"#a5c8c5","#91b5b2",.45);
+        walls+=line([A(l,wallH),A(r,wallH)],"#508a90",1.35);
+        walls+=line([A(l,wallH-.13),A(r,wallH-.13)],"#effcfa",.8);
+        walls+=poly([A(l,wallH-.31),A(r,wallH-.31),A(r,wallH-.25),A(l,wallH-.25)],"#e5c968","none");
+        walls+=line([A(l,0),A(l,wallH)],"#79a9aa",.9);
+        walls+=line([A(r,0),A(r,wallH)],"#79a9aa",.9);
+        if(r-l>2.6){
+          let t=l+(r-l)*.46;
+          walls+=line([A(t-.62,wallH-.13),A(t+.62,wallH-.13)],"#8ec8c9",5.7,'opacity=".72"');
+          walls+=line([A(t-.62,wallH-.13),A(t+.62,wallH-.13)],"#e4ffff",2.5);
         }
-        // A shelf band in the room scene points to the selected logical layer.
-        const names=knownLayers(opts.device);
-        const idx=names.indexOf(layer);
-        if(opts.selected&&idx>=0){
-          const upper=.91-idx*.82/names.length,lower=.91-(idx+1)*.82/names.length;
-          detail+=poly([at(.05,lower),at(.95,lower),at(.95,upper),at(.05,upper)],"#bcebd4","#167c66",1.5,'opacity=".72" pointer-events="none"');
+        if(r-l>3.3){
+          let m=(l+r)/2;walls+=line([A(m,.16),A(m,wallH-.34)],"#cbe8e7",.9,'opacity=".70"');
         }
-        detail=`<g pointer-events="none">${detail}</g>`;
       }
-      face(f.ids.map(i=>v[i]),f.fill,edge,sw,attr,detail);
+    }else{
+      for(const [l,r] of segments)frontEdges+=poly([A(l,.012),A(r,.012),A(r,.09),A(l,.09)],"#b3ceca","#8cb2af",.65);
+    }
+    for(const [l,r] of gaps){
+      const b=A(l,.012),c=A(r,.012),dx=wall.side==="left"?.19:wall.side==="right"?-.19:0,dz=wall.side==="top"?.19:wall.side==="bottom"?-.19:0;
+      thresholds+=poly([b,c,[c[0]+dx,c[1]+dz,c[2]],[b[0]+dx,b[1]+dz,b[2]]],"#c6d7d3","#9fb8b3",.7);
+      if(wall.back){
+        walls+=line([A(l,0),A(l,2.64),A(r,2.64),A(r,0)],"#679da0",2.2);
+        walls+=line([A(l+.04,.02),A(l+.04,2.59),A(r-.04,2.59)],"#e9f8f5",.9);
+      }
+      const label=P(A((l+r)/2,.11));
+      thresholds+=`<text x="${fmt(label[0])}" y="${fmt(label[1]+13)}" font-size="10" font-weight="650" fill="#527d7d" text-anchor="middle">门</text>`;
     }
   }
-  // Draw floor and low perimeter, including gaps at the supplied door locations.
-  let floor=poly([[0,0,-.19],[W,0,-.19],[W,D,-.19],[0,D,-.19]],"#a2b9ad","#8da59c");
-  if(S>0)floor+=poly([[W,0,-.19],[W,D,-.19],[W,D,0],[W,0,0]],"#a6beb4");
-  if(S<0)floor+=poly([[0,D,-.19],[0,0,-.19],[0,0,0],[0,D,0]],"#a6beb4");
-  if(C>0)floor+=poly([[W,D,-.19],[0,D,-.19],[0,D,0],[W,D,0]],"#b9cec2");
-  if(C<0)floor+=poly([[0,0,-.19],[W,0,-.19],[W,0,0],[0,0,0]],"#b9cec2");
-  floor+=poly([[0,0,0],[W,0,0],[W,D,0],[0,D,0]],"#fdfefd","#a0b6ae",1.2);
-  for(let x=1;x<W;x++)floor+=line([x,0,0],[x,D,0]);
-  for(let z=1;z<D;z++)floor+=line([0,z,0],[W,z,0]);
-  const wall={top:"#e5eeea",side:"#adbfba",front:"#c6d7cf",edge:"#9ab2a8",low:0};
-  box(0,0,W,.07,.27,wall);box(0,D-.07,W,.07,.27,wall);
-  for(const side of ["left","right"]){
-    let gaps=(getConfig().doors||[]).filter(d=>d.side===side).map(d=>[n((Number(d.y)-48)/unit,0,D,0),n((Number(d.y)+Number(d.h)-48)/unit,0,D,0)]).filter(d=>d[1]>d[0]).sort((a,b)=>a[0]-b[0]);
-    let start=0;
-    for(const [a,b] of [...gaps,[D,D]]){
-      if(a>start)box(side==="left"?0:W-.07,start,.07,a-start,.27,wall);
-      start=Math.max(start,b);
-    }
-  }
-  let i=0;
+  let shadows="";
   for(const d of g.values()){
     if(!Array.isArray(d.rect)||d.rect.length!==4)continue;
     const r=d.rect.map(Number);if(!r.every(Number.isFinite)||r[2]<=0||r[3]<=0)continue;
     const [rx,rz,rw,rl]=r,x=(rx-48)/unit,z=(rz-48)/unit,w=rw/unit,l=rl/unit;
-    const h=d.kind==="fridge"?2.15:2.35,sel=d.name===device,pd=pending(d),hitCount=q.trim()?d.rows.filter(r=>matching(r,q)).length:0;
-    const clr=sel?{top:"#d7f4e5",front:"#a4d5c2",side:"#6aa998",edge:"#177c69",width:1.5}:pd?{top:"#f2f5f2",front:"#e1e8e3",side:"#a9bcb4",edge:"#9cafaa"}:d.kind==="fridge"?{top:"#f0f8fa",front:"#d3e8ec",side:"#93b9c0",edge:"#80a4aa"}:{top:"#edf6f0",front:"#c9e1d6",side:"#8fb5a6",edge:"#82a99a"};
-    const attr=`class="model-face" data-device="${esc(d.name)}" aria-hidden="true"`;
-    floor+=poly([[x,z,0],[x+w+.10,z,0],[x+w+.10,z+l+.10,0],[x,z+l+.10,0]],"#c4d3ca","none",0,'opacity=".46"');
-    box(x,z,w,l,h,{...clr,attr,device:d,selected:sel,frontSide:frontSide(d)});
-    const pos=p([x+w/2,z+l/2,h+.16]);i++;
-    pins.push({x:pos[0],y:pos[1],name:d.name,num:i,selected:sel,pd,count:countLabel(d),hitCount});
+    const side=frontSide(d),fridge=d.kind==="fridge",sel=d.name===device,pd=pending(d),h=fridge?2.22:2.38;
+    const hitCount=q.trim()?d.rows.filter(r=>matching(r,q)).length:0;
+    const state=sel?"#188779":hitCount?"#ba8b35":"#7f9e9d";
+    const accent=sel?"#36b9a3":hitCount?"#d0a34b":"#9cc9cb";
+    const fstyle=sel?"url(#mini-selected)":"url(#mini-front)",sstyle=sel?"url(#mini-select-side)":"url(#mini-side)";
+    const attr=`class="model-face mini-device-face" data-device="${esc(d.name)}" aria-hidden="true"`;
+    const v=[[x,z,0],[x+w,z,0],[x+w,z+l,0],[x,z+l,0],[x,z,h],[x+w,z,h],[x+w,z+l,h],[x,z+l,h]];
+    shadows+=poly([[x+.02,z+.02,.008],[x+w+.16,z+.02,.008],[x+w+.16,z+l+.17,.008],[x+.02,z+l+.17,.008]],"#426b65","none",0,'opacity=".22" filter="url(#mini-ao)"');
+    if(sel||hitCount)shadows+=poly([[x-.045,z-.045,.011],[x+w+.045,z-.045,.011],[x+w+.045,z+l+.045,.011],[x-.045,z+l+.045,.011]],sel?"#86d4ba":"#efd9a3",state,1.5,'opacity=".9"');
+    const fs=[{ids:[4,5,6,7],visible:true,side:"roof"},
+      {ids:[1,2,6,5],visible:S>0,side:"left"},
+      {ids:[3,0,4,7],visible:S<0,side:"right"},
+      {ids:[2,3,7,6],visible:C>0,side:"top"},
+      {ids:[0,1,5,4],visible:C<0,side:"bottom"}];
+    for(const f of fs){
+      if(!f.visible)continue;
+      const vs=f.ids.map(i=>v[i]),front=f.side===side,roof=f.side==="roof";
+      let html=poly(vs,roof?"url(#mini-top)":front?fstyle:sstyle,state,sel?1.12:.64,attr);
+      let details="";
+      if(roof){
+        const inset=Math.min(.05,w*.08,l*.08);
+        details+=poly([[x+inset,z+inset,h+.002],[x+w-inset,z+inset,h+.002],[x+w-inset,z+l-inset,h+.002],[x+inset,z+l-inset,h+.002]],"#f6fbf8","#dce9e4",.65);
+        details+=line([[x+inset,z+l-inset,h+.006],[x+inset,z+inset,h+.006],[x+w-inset,z+inset,h+.006]],"#ffffff",1.1);
+      }else{
+        const a=vs[0],b=vs[1];
+        const at=(t,j)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,j*h];
+        const rect=(u0,u1,v0,v1,fill,stroke="#c5d7d2",sw=.5,extra="")=>poly([at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],fill,stroke,sw,extra);
+        const seg=(u0,v0,u1,v1,c="#a4bdba",sw=.8,ext="")=>line([at(u0,v0),at(u1,v1)],c,sw,ext);
+        details+=rect(.015,.985,.0,.055,"#789a9a","#729495",.45);
+        details+=rect(.05,.16,.0,.038,"#365b60","none",0);
+        details+=rect(.84,.95,.0,.038,"#365b60","none",0);
+        details+=seg(.02,.957,.98,.957,"#ffffff",1.25);
+        details+=seg(.03,.075,.03,.94,"#e7f2ef",.9);
+        if(front){
+          if(fridge){
+            // Recognizable laboratory refrigerator, with recessed door, seals and vents.
+            details+=rect(.055,.945,.075,.955,"#91b0b0","#87a8aa",.55);
+            details+=rect(.075,.925,.26,.934,fstyle,"#b0c6c5",.5);
+            details+=rect(.075,.925,.08,.238,"url(#mini-front)","#a7bfbd",.5);
+            details+=rect(.105,.895,.25,.266,"#6c9092","none",0);
+            details+=rect(.10,.90,.90,.926,"#ffffff","none",0);
+            details+=rect(.12,.40,.858,.908,"url(#mini-dark)","#6d8c90",.5);
+            details+=rect(.15,.22,.873,.895,pd?"#bacbc9":"#62d9bc","none",0);
+            details+=seg(.25,.884,.35,.884,"#c2e5dc",1.4);
+            details+=seg(.805,.53,.805,.77,"#749597",4);
+            details+=seg(.795,.54,.795,.76,"#f1f8f6",2);
+            details+=seg(.80,.10,.80,.19,"#75999a",3);
+            for(let i=0;i<5;i++)details+=seg(.16,.105+i*.019,.62,.105+i*.019,"#94aeae",.75);
+            details+=rect(.10,.90,.238,.25,/防爆/.test(d.name)?"#dfc269":"#a3bfc0","none",0);
+          }else{
+            // Two framed glass doors; shelf silhouettes are generic, not real bottle locations.
+            details+=rect(.04,.96,.07,.956,"#a8c1c0","#8daead",.6);
+            for(const [l,r] of [[.055,.49],[.51,.945]]){
+              details+=rect(l,r,.09,.944,"url(#mini-front)","#a1bcb8",.6);
+              details+=rect(l+.035,r-.035,.28,.905,"url(#mini-glass)","#7da5a5",.7);
+              for(let i=1;i<5;i++)details+=seg(l+.04,.28+i*.625/5,r-.04,.28+i*.625/5,"#d2e8e4",1);
+              details+=rect(l+.04,r-.04,.12,.245,"#ecf3ef","#c9dbd5",.55);
+              details+=poly([at(l+.05,.89),at(l+.105,.89),at(r-.08,.34),at(r-.14,.34)],"#ffffff","none",0,'opacity=".18"');
+              details+=rect(l+.055,r-.055,.918,.934,"#f8fcf9","none",0);
+            }
+            details+=seg(.438,.44,.438,.59,"#557d81",3);
+            details+=seg(.562,.44,.562,.59,"#557d81",3);
+            details+=seg(.433,.455,.433,.58,"#e4f3ef",1.1);
+            details+=seg(.557,.455,.557,.58,"#e4f3ef",1.1);
+          }
+          const names=knownLayers(d),idx=names.indexOf(layer);
+          if(sel&&idx>=0){
+            const top=.89-idx*.77/names.length,bot=.89-(idx+1)*.77/names.length;
+            details+=rect(.065,.935,bot,top,"#77d8b3","#198f76",1.2,'opacity=".62"');
+            details+=seg(.075,top,.925,top,"#f0fff8",1.5);
+          }
+          if(sel||hitCount)details+=rect(.07,.93,.944,.956,accent,"none",0);
+          if(pd)details+=rect(.12,.32,.83,.87,"#e0e7e3","none",0);
+        }else{
+          // Panel seams, side rail and cooling louvers.
+          details+=rect(.085,.915,.09,.91,sstyle,"#adc5c2",.45);
+          details+=seg(.11,.10,.11,.90,"#e3efeb",1.1);
+          details+=seg(.89,.10,.89,.90,"#95b4b1",.7);
+          if(fridge)for(let j=0;j<5;j++)details+=seg(.22,.13+j*.025,.78,.13+j*.025,"#86a7a8",1);
+        }
+      }
+      face(vs,html+`<g pointer-events="none">${details}</g>`);
+    }
+    const pos=P([x+w/2,z+l/2,h+.035]);
+    pins.push({x:pos[0],y:pos[1],name:d.name,num:pins.length+1,selected:sel,pd,count:countLabel(d),hitCount});
   }
-  // Separate the numbered labels from the perspective faces; use leader lines on collision.
-  const used=[],pinMarkup=[];
+  // Labels are outside the geometry's depth ordering and never cover the shelf data.
+  const used=[],labels=[];
   for(const t of [...pins].sort((a,b)=>Number(b.selected)-Number(a.selected))){
-    let xx=Math.max(25,Math.min(735,t.x)),yy=Math.max(24,Math.min(390,t.y-12));
-    const offsets=[0,-24,24,-48,48,-72,72];
-    for(const off of offsets){let trial=Math.max(21,Math.min(405,yy+off));if(!used.some(p=>Math.abs(p[0]-xx)<25&&Math.abs(p[1]-trial)<24)){yy=trial;break}}
-    used.push([xx,yy]);
-    pinMarkup.push(`<g class="model-pin" role="button" tabindex="0" data-device="${esc(t.name)}" aria-label="${esc(t.name+"，"+t.count)}" aria-pressed="${t.selected}">
-      <title>${esc(t.name+" · "+t.count)}</title><path d="M${fmt(t.x)} ${fmt(t.y)}L${fmt(xx)} ${fmt(yy)}" fill="none" stroke="${t.selected?"#167c69":"#91aca1"}" stroke-width="1.3"/>
-      <circle cx="${fmt(xx)}" cy="${fmt(yy)}" r="11.5" fill="${t.selected?"#166b63":t.hitCount?"#fae3ac":"#fff"}" stroke="${t.selected?"#166b63":t.hitCount?"#b58a38":"#7fa498"}" stroke-width="1.5"/>
-      <text x="${fmt(xx)}" y="${fmt(yy+4.5)}" text-anchor="middle" font-size="12.5" font-weight="750" fill="${t.selected?"#fff":"#365c53"}" pointer-events="none">${t.num}</text>${t.hitCount?`<circle cx="${fmt(xx+10)}" cy="${fmt(yy-10)}" r="4" fill="#bb8538" stroke="white"/>`:""}</g>`);
+    const width=Math.max(64,Math.min(142,26+[...t.name].length*12.4)),hh=25;
+    const cx=Math.max(width/2+9,Math.min(751-width/2,t.x)),cy=Math.max(43,Math.min(469,t.y-18));
+    let yy=cy;
+    for(const off of [0,-31,31,-62,62,-93,93]){
+      const v=Math.max(38,Math.min(477,cy+off));
+      if(!used.some(b=>Math.abs(b.x-cx)<(b.w+width)/2+5&&Math.abs(b.y-v)<hh+4)){yy=v;break}
+    }
+    used.push({x:cx,y:yy,w:width});
+    const col=t.selected?"#147b71":t.hitCount?"#f7e0a4":"#fbfefd",textcol=t.selected?"#ffffff":"#2d5960";
+    labels.push(`<g class="model-pin mini-pin" role="button" tabindex="0" data-device="${esc(t.name)}" aria-label="${esc(t.name+"，"+t.count)}" aria-pressed="${t.selected}">
+      <title>${esc(t.name+" · "+t.count)}</title><path d="M${fmt(t.x)} ${fmt(t.y)}L${fmt(cx)} ${fmt(yy+hh/2)}" stroke="${t.selected?"#168e79":"#709c9c"}" stroke-width="1.2" fill="none"/>
+      <rect x="${fmt(cx-width/2)}" y="${fmt(yy-hh/2)}" width="${fmt(width)}" height="${hh}" rx="7.5" fill="${col}" stroke="${t.selected?"#10776d":t.hitCount?"#b78f42":"#9bbfba"}" stroke-width=".8" filter="url(#mini-pin-shadow)"/>
+      <circle cx="${fmt(cx-width/2+12)}" cy="${fmt(yy)}" r="3.1" fill="${t.selected?"#a1f2d3":t.pd?"#b4c9c4":t.hitCount?"#a77726":"#64aaa6"}" pointer-events="none"/>
+      <text x="${fmt(cx+3)}" y="${fmt(yy+4.4)}" font-size="13" font-weight="700" fill="${textcol}" text-anchor="middle" pointer-events="none">${esc(t.name.length>9?t.name.slice(0,8)+"…":t.name)}</text>
+    </g>`);
   }
-  const legend=pins.map(t=>`<span style="display:inline-flex;gap:4px;align-items:center;margin:3px 9px 3px 0;color:${t.selected?"#126a5e":"#607a72"}"><b>${t.num}</b> ${esc(t.name)}${t.hitCount?` <strong style="color:#946519">(${t.hitCount})</strong>`:""}</span>`).join("");
+  const legend=pins.map(t=>`<button type="button" class="mini-key" data-device="${esc(t.name)}" aria-pressed="${t.selected}"><span class="mini-dot ${t.pd?"pending-dot":""}"></span><span>${esc(t.name)}</span>${t.hitCount?`<b>${t.hitCount}</b>`:""}</button>`).join("");
   const el=$("#scene3d");
-  el.innerHTML=`<svg viewBox="0 0 760 438" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${esc(room)}三维储存地图">
-    <text x="380" y="23" text-anchor="middle" fill="#5e8279" font-size="13" letter-spacing="1.8">${esc(room)} / 3D STORAGE</text>${floor}${surfaces.sort((a,b)=>a.depth-b.depth).map(x=>x.html).join("")}${pinMarkup.join("")}
-    <text x="380" y="426" text-anchor="middle" font-size="11" fill="#78968a">相对尺寸示意 · 点击设备查看层位</text></svg><div class="small" style="padding:0 12px 10px">${legend}</div>`;
+  el.innerHTML=`<svg viewBox="0 0 760 510" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${esc(room)}微缩实验室三维模型">
+    ${defs}<rect width="760" height="510" rx="13" fill="url(#mini-bg)"/>
+    <g clip-path="url(#mini-viewport)">${floor}${walls}${thresholds}${shadows}${faces.sort((a,b)=>a.depth-b.depth).map(f=>f.html).join("")}${frontEdges}${labels.join("")}</g>
+    <g pointer-events="none"><text x="22" y="25" font-size="10.5" fill="#527e80" font-weight="700" letter-spacing="2">LAB MINIATURE</text>
+    <text x="22" y="44" font-size="14" fill="#335f65" font-weight="750">${esc(room)} / 储存空间</text>
+    <text x="738" y="25" text-anchor="end" font-size="11" fill="#527e80">示意模型 · 非实测</text>
+    <text x="380" y="496" text-anchor="middle" font-size="11" fill="#527e80">拖动旋转 · 点击柜体查看登记层位</text></g>
+    </svg><div class="mini-legend">${legend}</div>`;
 }
+
 function knownLayers(d){
   return [...(d?.layers?.keys()||[])].filter(k=>k&&k!==noLayer).sort((a,b)=>layerNum(a)-layerNum(b)||a.localeCompare(b,"zh-CN"));
 }
